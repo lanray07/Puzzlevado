@@ -43,7 +43,7 @@ The JUnit suite is in app/src/test. Run instrumented tests only on a disposable 
 
 The runtime bundles 220 WebP images, a vector icon and three synthesized sounds. See the asset registers in deliverables. The twenty original panels in the two gallery masters were generated for this project. The remaining illustrations use independent geometric compositions. Regeneration uses Python 3.10+, Pillow and NumPy in tools/art.py. The store export script uses PyMuPDF and the Windows Georgia font. Review licensing before commercial distribution.
 
-For localisation, run tools/translate.py with a local CTranslate2 M2M100 model directory containing sentencepiece.bpe.model. The model is external and is unnecessary for building. Existing translations are cached. Apply tools/glossary.py with OpenCC, tools/camera.py, tools/review.py and tools/listings.py in that order. Review regional wording and speech prompts with native speakers. No personal photos or album names enter translation.
+For localisation, run tools/translate.py with a local CTranslate2 M2M100 model directory containing sentencepiece.bpe.model. The model is external and is unnecessary for building. Existing translations are cached. Apply tools/glossary.py with OpenCC, tools/camera.py, tools/terms.py, tools/review.py and tools/listings.py in that order. Review regional wording and speech prompts with native speakers. No personal photos or album names enter translation.
 
 ## Commercial and release boundaries
 

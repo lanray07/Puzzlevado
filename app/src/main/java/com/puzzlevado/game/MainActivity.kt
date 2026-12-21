@@ -215,7 +215,7 @@ class MainActivity:ComponentActivity(){
                 else Image(painterResource(R.drawable.emblem),null,Modifier.size(42.dp))
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f)){Heading(when(page){"home"->"Puzzlevado";"premium"->"Premium";"setup"->t("mode");else->t(page)})}
-                if(!child)IconButton(onClick={mic=true}){Icon(Icons.Default.Call,t("voice"))}
+                if(!child)IconButton(onClick={mic=true}){Icon(painterResource(R.drawable.microphone),t("voice"))}
                 TextButton(onClick={protect{go("players")}}){Text(player.take(12))}
             }
         }
