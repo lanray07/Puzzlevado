@@ -47,7 +47,7 @@ private class Shape(g:Game,i:Int){
  var drag by remember(g){mutableIntStateOf(-1)}
  val update by rememberUpdatedState(changed)
  val show:(Int)->Boolean={i-> !edges || i%g.n==0 || i%g.n==g.n-1 || i/g.n==0 || i/g.n==g.n-1 || g.pieces[i].group<0}
- val control=Modifier.pointerInput(g,preview,edges){
+ val control=Modifier.pointerInput(g,preview,edges,selection){
     if(preview)return@pointerInput
     awaitEachGesture {
         val down=awaitFirstDown();down.consume()
@@ -101,7 +101,38 @@ private class Shape(g:Game,i:Int){
         }
     }
  }
- Canvas(modifier.then(control).semantics{contentDescription=accessible}){
+ Canvas(modifier.then(control).semantics{
+    contentDescription=accessible
+    if(!preview && !g.solved){
+        customActions=g.ids.filter{i->
+            when(g.mode){
+                Mode.CUT -> selected>=0 || (g.pieces[i].group>=0 && show(i))
+                Mode.SHIFT -> i in g.neighbours(g.tiles.indexOf(g.count-1))
+                else -> i !in g.found
+            }
+        }.map{i->
+            val pos=String.format(locale,"%d × %d",i/g.n+1,i%g.n+1)
+            val number=when(g.mode){
+                Mode.CUT -> if(selected<0)i+1 else null
+                Mode.PAIRS -> if(i==g.first || i==g.second)g.tiles[i]+1 else null
+                else -> g.tiles[i]+1
+            }
+            val title=if(number!=null)String.format(locale,"%d · %s",number,pos) else pos
+            CustomAccessibilityAction(title){
+                if(g.mode!=Mode.CUT){
+                    val legal=g.tap(i);if(legal)update(true);legal
+                }else if(selected<0){
+                    choose(i);g.move(i,0f,0f);update(false);true
+                }else{
+                    val pick=selected;val p=g.pieces[pick]
+                    if(g.rotation && i==pick && p.turns!=0)g.tap(pick)
+                    else {g.move(pick,(i%g.n-pick%g.n)-p.x,(i/g.n-pick/g.n)-p.y);g.drop(pick);choose(-1)}
+                    update(true);true
+                }
+            }
+        }
+    }
+ }){
     @Suppress("UNUSED_VARIABLE") val version=revision
     val c=drawContext.canvas.nativeCanvas
     val step=(if(preview || g.solved)1f else zoom)*size.minDimension/(g.n+.52f)
