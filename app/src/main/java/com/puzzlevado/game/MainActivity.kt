@@ -136,7 +136,7 @@ class MainActivity:ComponentActivity(){
  fun back(){when(page){"play","setup","more","gallery","create","daily","album"->go("home");else->go("more")}}
  BackHandler(page!="home" && page!="welcome"){back()}
  fun setup(id:String,m:Mode=Mode.CUT){
-    if((id.toIntOrNull()?:0)>=28 && !store.owned){protect{go("premium")};return}
+    if((id.toIntOrNull()?:0) in 28..203 && !store.owned){protect{go("premium")};return}
     image=id;mode=m;n=if(flag("large"))2 else if(m==Mode.PAIRS)4 else 3;go("setup")
  }
  fun start(game:Game,id:String=UUID.randomUUID().toString()){
@@ -295,10 +295,10 @@ class MainActivity:ComponentActivity(){
                         Action(t("album")){go("album")}
                     }
                     LazyVerticalGrid(GridCells.Adaptive(144.dp),contentPadding=PaddingValues(16.dp),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                        items((0..203).filter{section<0 || it>=4 && it%5==section}){i->
+                        items(((0..3)+(204..219)+(4..203)).filter{section<0 || it in 4..203 && it%5==section}){i->
                             Box(Modifier.aspectRatio(1f).clickable{setup(i.toString())}){
                                 Picture(vm,i.toString(),Modifier.fillMaxSize(),true,t("play")+" "+t.num(i+1))
-                                if(i>=28 && !store.owned) Icon(Icons.Default.Lock,t("locked"),Modifier.padding(8.dp).background(navy,round).padding(6.dp),tint=gold)
+                                if(i in 28..203 && !store.owned) Icon(Icons.Default.Lock,t("locked"),Modifier.padding(8.dp).background(navy,round).padding(6.dp),tint=gold)
                             }
                         }
                     }

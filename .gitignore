@@ -14,3 +14,4 @@ __pycache__/
 deliverables/android/
 deliverables/store-assets/screenshots/
 *.log
+deliverables/DELIVERABLES_MANIFEST.csv

@@ -59,7 +59,7 @@ class Model(val app:Application):AndroidViewModel(app){
         return@withContext combined
     }
     val opts=BitmapFactory.Options().apply{inSampleSize=if(small)4 else 1}
-    requireNotNull(if(id.toIntOrNull() in 0..203) app.assets.open("$id.webp").use{BitmapFactory.decodeStream(it,null,opts)}
+    requireNotNull(if(id.toIntOrNull() in 0..219) app.assets.open("$id.webp").use{BitmapFactory.decodeStream(it,null,opts)}
        else lib.photo(id)?.bytes?.let{BitmapFactory.decodeByteArray(it,0,it.size,opts)})
  }
  suspend fun read(uri:Uri):Bitmap=withContext(Dispatchers.IO){
@@ -124,7 +124,7 @@ class Model(val app:Application):AndroidViewModel(app){
             }
             repeat(input.readInt().also{require(it in 0..50000)}){
                 val id=input.readUTF();val player=label();val image=input.readUTF()
-                require(id.length<=128 && (image in ids || image.toIntOrNull() in 0..203 || (image.split('+').size in listOf(2,8) && image.split('+').all{it in ids})))
+                require(id.length<=128 && (image in ids || image.toIntOrNull() in 0..219 || (image.split('+').size in listOf(2,8) && image.split('+').all{it in ids})))
                 val game=Game.decode(input.readUTF())
                 lib.put(Session(id,player,image,game.encode(),game.solved,input.readLong()))
             }

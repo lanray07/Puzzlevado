@@ -88,6 +88,11 @@ for i in range(4,204):
    for a in [-.4,-.15,.1]:d.arc((x+a*r-r*.4,y-r*.5,x+a*r+r*.4,y+r*.5),-70,70,p[1],6)
  im=im.resize((840,840),Image.Resampling.LANCZOS)
  save(im,i,['Alpine','Orbit','Botanical','Village','Reef'][kind],'Original procedural illustration tools/art.py seed '+str(i))
+atlas=Image.open(brand/'travels.png').convert('RGB')
+for i,label in enumerate('Dog Train Canal Turtle Macaw Scooter Kitten Galaxy Temple Tart Elephant Horses Cabin Sail Butterfly Fireworks'.split()):
+ x=round(i%4*atlas.width/4)+4;y=round(i//4*atlas.height/4)+4
+ panel=atlas.crop((x,y,x+305,y+305))
+ save(panel,204+i,label,'OpenAI image generation, original travel panel')
 assert len(set(r[-1] for r in rows))==len(rows)
 for name in ['PUZZLE_ASSET_MANIFEST','ASSET_LICENSE_REGISTER']:
  with (reg/(name+'.csv')).open('w',newline='') as f:

@@ -17,8 +17,8 @@ icon=Image.open(brand/'icon-512.png').resize((200,200))
 banner.paste(icon,(158,74))
 ImageDraw.Draw(banner).text((260,316),'Puzzlevado',font=ImageFont.truetype('C:/Windows/Fonts/georgiab.ttf',68),fill='#fff8ee',anchor='mm')
 banner.save(brand/'promotional.png')
-samples=Image.new('RGB',(1200,1080),'#17354a')
-for i in range(204):
+samples=Image.new('RGB',(1200,1155),'#17354a')
+for i in range(220):
  with Image.open('app/src/main/assets/'+str(i)+'.webp') as im:
   samples.paste(im.resize((77,77)),(i%15*80,i//15*77))
 samples.save(brand/'index.jpg',quality=92)
