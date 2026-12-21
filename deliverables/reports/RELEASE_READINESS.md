@@ -4,6 +4,11 @@
 
 ## Evidence and next checks
 
+See [build evidence](BUILD.md), the [40-case test matrix](../game-validation/TEST_MATRIX.md), [privacy review](PRIVACY_AND_FAMILY.md) and [market and voice report](MARKET_AND_VOICE.md).
+
+* **PASS** for ten JVM tests and two instrumentation tests on Android 16. The device test run completed in 152.184 seconds. It exercised sampled JPEG decode, a rotated crop, source preservation, Room persistence, a local backup round trip and rejection of an invalid backup. The second test navigated all four game screens and exercised pause, resume, hints and locale changes.
+* **FAIL** for smooth rendering in the observed software-emulated session. This is not a measured Fire hardware result.
+
 * **PASS** for independent Kotlin engine checks. Ten JUnit cases exercise geometry, group snapping, rotation, incorrect placement, duplicate input after completion, deterministic state, memory pairs, undo, sliding and reveal restoration. The tests include 228 size and seed combinations through 20 × 20 geometry and 500 sliding boards from 2 × 2 through 6 × 6. The UI deliberately caps jigsaws at 8 × 8. JVM checks cannot establish a device limit.
 * **PASS** for asset inventory and image decoding. 220 images with unique file hashes. Twenty painted panels and 200 seeded illustrations across alpine, orbital, flower, village and reef themes. Repeating styles are intentional. No claim of 220 hand-painted works. Commercial art and audio rights review remains **NOT TESTED**.
 * **NOT TESTED** for native-speaker acceptance, screen reader navigation, Fire accessibility, long play sessions, memory pressure, small phone layouts, battery consumption and crash-free operation. Confirm card labels, colour contrast, switch access and touch targets on hardware.

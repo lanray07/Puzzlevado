@@ -45,6 +45,10 @@ The runtime bundles 220 WebP images, a vector icon and three synthesized sounds.
 
 For localisation, run tools/translate.py with a local CTranslate2 M2M100 model directory containing sentencepiece.bpe.model. The model is external and is unnecessary for building. Existing translations are cached. Apply tools/glossary.py with OpenCC, tools/camera.py, tools/terms.py, tools/review.py and tools/listings.py in that order. Review regional wording and speech prompts with native speakers. No personal photos or album names enter translation.
 
+## Build and QA evidence
+
+[Android verification](https://github.com/lanray07/Puzzlevado/actions/runs/50865282625) produced the development APKs. Open [build details](deliverables/reports/BUILD.md) and [the gameplay test matrix](deliverables/game-validation/TEST_MATRIX.md) for scope and limitations. Run tools/verify.py with Pillow to check the gallery, resources and paired APKs. Use tools/check_capture.py with NumPy and Pillow after pulling a full 1280 × 800 screenshot run.
+
 ## Commercial and release boundaries
 
 Free play includes 44 pictures, all four modes and up to three stored photo sources. The optional one-time entitlement is `puzzlevado_premium_lifetime`. Display the Amazon price returned by the SDK. No purchase success is simulated. The SDK integration needs account setup, verification and testing before use in production. No advertising, external analytics or remote AI service is configured. Recommendations are local rules using completion history. See [release notes](deliverables/reports/RELEASE_READINESS.md).
