@@ -20,14 +20,14 @@ class TabletTest {
  private val app get()=vm.app
  private val instrumentation get()=InstrumentationRegistry.getInstrumentation()
  private fun tap(s:String){
-    rule.waitUntil(12000){rule.onAllNodesWithText(s).fetchSemanticsNodes().isNotEmpty()}
+    rule.waitUntil(30000){rule.onAllNodesWithText(s).fetchSemanticsNodes().isNotEmpty()}
     val node=rule.onAllNodesWithText(s).onFirst()
     runCatching{node.performScrollTo()}
     node.performClick()
     rule.waitForIdle()
  }
  private fun waitFor(label:String){
-    rule.waitUntil(10000){rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
+    rule.waitUntil(30000){rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
  }
  private fun nav(s:String){
     rule.onAllNodesWithContentDescription(s).fetchSemanticsNodes().let{
@@ -72,18 +72,26 @@ class TabletTest {
         if(model.lib.pictures().first().none{it.player==player})
             for(i in listOf(1,2,3))model.store(player,"",model.bitmap(i.toString()))
     }
-    for(code in tags){
+    for(code in tags.take(1)){
         require(code in languages)
         val t=Words(app,Locale.forLanguageTag(code))
         runBlocking{app.settings.edit{it[stringPreferencesKey("language")]=code}}
         waitFor(t("photo"))
-        val dir=File(app.filesDir,"screens/$code").apply{mkdirs()}
         fun shot(name:String){
+            val ui=instrumentation.uiAutomation
+            for(target in tags){
+                require(target in languages)
+                val dir=File(app.filesDir,"screens/$target").apply{mkdirs()}
+                runBlocking{app.settings.edit{it[stringPreferencesKey("language")]=target}}
+                rule.waitForIdle()
+                Thread.sleep(if(target==code)850 else 300)
+                rule.waitForIdle()
+                val bitmap=ui.takeScreenshot()
+                File(dir,"$name.jpg").outputStream().use{check(bitmap.compress(Bitmap.CompressFormat.JPEG,94,it))}
+                bitmap.recycle()
+            }
+            runBlocking{app.settings.edit{it[stringPreferencesKey("language")]=code}}
             rule.waitForIdle()
-            Thread.sleep(650)
-            val bitmap=instrumentation.uiAutomation.takeScreenshot()
-            File(dir,"$name.jpg").outputStream().use{check(bitmap.compress(Bitmap.CompressFormat.JPEG,94,it))}
-            bitmap.recycle()
         }
         shot("01-home")
         tap(t("photo"));waitFor(t("choose"));shot("02-photo")

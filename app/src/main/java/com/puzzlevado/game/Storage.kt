@@ -64,7 +64,7 @@ class Model(val app:Application):AndroidViewModel(app){
  }
  suspend fun read(uri:Uri):Bitmap=withContext(Dispatchers.IO){
     fun input()=requireNotNull(app.contentResolver.openInputStream(uri))
-    val opts=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+    val opts=BitmapFactory.Options().apply{inJustDecodeBounds=true;inSampleSize=1}
     input().use{BitmapFactory.decodeStream(it,null,opts)}
     require(opts.outWidth>0 && opts.outHeight>0)
     while(max(opts.outWidth,opts.outHeight)/opts.inSampleSize>2304)opts.inSampleSize*=2
@@ -117,7 +117,7 @@ class Model(val app:Application):AndroidViewModel(app){
                 val data=ByteArray(input.readInt().also{require(it in 1..1800000)})
                 input.readFully(data)
                 require(MessageDigest.getInstance("SHA-256").digest(data).contentEquals(ByteArray(32).also{input.readFully(it)}))
-                val opts=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+                val opts=BitmapFactory.Options().apply{inJustDecodeBounds=true;inSampleSize=1}
                 BitmapFactory.decodeByteArray(data,0,data.size,opts)
                 require(opts.outWidth in 1..1280 && opts.outWidth==opts.outHeight && opts.outMimeType=="image/jpeg")
                 lib.add(Photo(id,player,album,data));ids.add(id)

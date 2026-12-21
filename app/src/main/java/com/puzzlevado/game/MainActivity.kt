@@ -69,9 +69,17 @@ class MainActivity:ComponentActivity(){
 }
 @Composable fun Hero(vm:Model,id:String,title:String,button:String,run:()->Unit){
  Box(Modifier.fillMaxWidth().height(247.dp).clip(round).background(navy).clickable(onClick=run)){
-    Picture(vm,id,Modifier.fillMaxSize(),false)
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,navy.copy(.95f)))))
-    Column(Modifier.align(Alignment.BottomStart).padding(22.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+    val tablet=LocalConfiguration.current.screenWidthDp>=800
+    if(tablet){
+        Picture(vm,id,Modifier.align(Alignment.CenterEnd).fillMaxWidth(.47f).fillMaxHeight(),false)
+        val colors=listOf(navy,navy.copy(.7f),Color.Transparent)
+        Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(.47f).fillMaxHeight().background(
+            Brush.horizontalGradient(if(LocalLayoutDirection.current==LayoutDirection.Rtl)colors.reversed() else colors,endX=620f)))
+    }else{
+        Picture(vm,id,Modifier.fillMaxSize(),false)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,navy.copy(.95f)))))
+    }
+    Column(Modifier.align(if(tablet)Alignment.CenterStart else Alignment.BottomStart).fillMaxWidth(if(tablet).57f else 1f).padding(22.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         CompositionLocalProvider(LocalContentColor provides Color.White){Heading(title,true)}
         Action(button,true,run)
     }
