@@ -1,0 +1,16 @@
+.local/
+.gradle/
+.kotlin/
+**/build/
+local.properties
+*.jks
+*.keystore
+.env
+*.pem
+__pycache__/
+*.apk
+*.aab
+*.idsig
+deliverables/android/
+deliverables/store-assets/screenshots/
+*.log

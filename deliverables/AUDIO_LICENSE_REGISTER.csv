@@ -1,0 +1,4 @@
+file,sha256,source
+app\src\main\res\raw\snap.wav,7f1acdcf2fd80fa2af0c5a54582f70ad8d99fde68d586230a68e357590252bee,Original additive synthesis and score in tools/art.py
+app\src\main\res\raw\win.wav,d473182415443f96aa30ffa7b12621ff6e74cc25bc1f600aaa704d4d378ef503,Original additive synthesis and score in tools/art.py
+app\src\main\res\raw\drift.wav,261d8dde813c0a94c813a5b9927778404e92ba58baeaa314990bffc6df51a4e8,Original additive synthesis and score in tools/art.py

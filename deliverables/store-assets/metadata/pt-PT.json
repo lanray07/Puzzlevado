@@ -1,0 +1,28 @@
+{
+  "locale": "pt-PT",
+  "title": "Puzzlevado – Puzzle & Jogo da memória",
+  "short": "Transforme as suas fotografias favoritas em puzzles.",
+  "description": "Escolha e recorte uma foto para criar um puzzle. Comece com quatro peças grandes. Encontre os pares, deslize as peças ou descubra uma imagem seguindo os números.\n\nJogue sem ligação à Internet com perfis, álbuns de família e um desafio diário. Guarde três fotos grátis. Uma compra única opcional desbloqueia toda a galeria e permite usar fotos sem limite.",
+  "features": [
+    "Criar um puzzle com foto",
+    "Puzzle",
+    "Jogo da memória",
+    "Peças deslizantes",
+    "Imagem secreta",
+    "Desafio diário",
+    "Álbuns de família"
+  ],
+  "keywords": "Criar um puzzle com foto, Puzzle, Jogo da memória, Peças deslizantes, Imagem secreta",
+  "category": "Games / Puzzle",
+  "screenshots": [
+    "Transforme as suas fotografias favoritas em puzzles.",
+    "Criar um puzzle com foto",
+    "Puzzle",
+    "Jogo da memória",
+    "Peças deslizantes",
+    "Desafio diário",
+    "Álbuns de família",
+    "Comandos de voz"
+  ],
+  "review": "NOT TESTED"
+}

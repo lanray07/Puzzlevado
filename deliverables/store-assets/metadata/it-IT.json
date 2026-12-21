@@ -1,0 +1,28 @@
+{
+  "locale": "it-IT",
+  "title": "Puzzlevado – Puzzle classico & Trova le coppie",
+  "short": "Trasforma le tue foto preferite in puzzle.",
+  "description": "Scegli una foto e ritagliala per creare un puzzle. Inizia con quattro pezzi grandi. Trova le coppie, sposta le tessere o rivela una foto seguendo i numeri.\n\nGioca offline con profili, album di famiglia e una sfida quotidiana. Salva tre foto gratis. Un acquisto unico facoltativo sblocca tutta la raccolta e le foto illimitate.",
+  "features": [
+    "Crea un puzzle fotografico",
+    "Puzzle classico",
+    "Trova le coppie",
+    "Puzzle scorrevole",
+    "Immagine misteriosa",
+    "Puzzle del giorno",
+    "Album di famiglia"
+  ],
+  "keywords": "Crea un puzzle fotografico, Puzzle classico, Trova le coppie, Puzzle scorrevole, Immagine misteriosa",
+  "category": "Games / Puzzle",
+  "screenshots": [
+    "Trasforma le tue foto preferite in puzzle.",
+    "Crea un puzzle fotografico",
+    "Puzzle classico",
+    "Trova le coppie",
+    "Puzzle scorrevole",
+    "Puzzle del giorno",
+    "Album di famiglia",
+    "Comandi vocali"
+  ],
+  "review": "NOT TESTED"
+}

@@ -1,0 +1,104 @@
+package com.puzzlevado.game
+import org.junit.Test
+import org.junit.Assert.*
+
+class EngineTest {
+ @Test fun geometry(){
+    for(n in 2..20) for(seed in 1..12){
+        val g=Game(Mode.CUT,n,seed)
+        assertEquals(n*n,g.pieces.size)
+        for(i in g.ids){
+            val e=g.edges(i)
+            assertEquals(if(i%n==0)0 else -g.edges(i-1)[1],e[3])
+            assertEquals(if(i<n)0 else -g.edges(i-n)[2],e[0])
+            if(i%n==n-1)assertEquals(0,e[1])
+            if(i/n==n-1)assertEquals(0,e[2])
+        }
+    }
+ }
+ @Test fun joinAndSnap(){
+    val g=Game(Mode.CUT,3,42,true)
+    g.pieces.forEach{it.turns=0}
+    g.pieces[0].apply{x=.9f;y=0f}
+    g.pieces[1].apply{x=1f;y=0f}
+    g.drop(0)
+    assertEquals(1,g.pieces[0].group)
+    g.move(0,-.84f,0f);g.drop(1)
+    assertEquals(-1,g.pieces[0].group)
+    g.pieces[2].apply{x=0f;y=0f;turns=1}
+    g.drop(2);assertNotEquals(-1,g.pieces[2].group)
+    repeat(3){g.tap(2)}
+    for(i in g.ids){g.move(i,-g.pieces[i].x,-g.pieces[i].y);g.drop(i)}
+    assertTrue(g.solved)
+ }
+ @Test fun legalSlideReversal(){
+    for(n in 2..6) for(seed in 1..100){
+        val g=Game(Mode.SHIFT,n,seed)
+        assertFalse(g.solved)
+        assertFalse(g.tap(g.tiles.indexOf(g.count-1)))
+        var budget=n*n*10
+        while(!g.solved){assertTrue(budget-->0); assertTrue(g.tap(g.hint()))}
+        assertFalse(g.tap(0))
+    }
+ }
+ @Test fun pairs(){
+    val g=Game(Mode.PAIRS,6,6)
+    assertTrue(g.tiles.groupingBy{it}.eachCount().values.all{it==2})
+    g.tap(0);assertFalse(g.tap(0))
+    g.tap(g.tiles.indexOfFirst{it!=g.tiles[0]});assertFalse(g.tap(3))
+    g.conceal()
+    repeat(36){assertTrue(g.tap(g.hint()))}
+    assertTrue(g.solved);assertFalse(g.tap(0))
+ }
+ @Test fun reveal(){
+    val g=Game(Mode.FIND,5,2)
+    g.tap(g.tiles.indexOf(1));assertTrue(g.found.isEmpty())
+    repeat(12){g.tap(g.hint())}
+    val h=Game.decode(g.encode())
+    repeat(13){h.tap(h.hint())}
+    assertTrue(h.solved)
+ }
+ @Test fun duplicateRewardGuard(){
+    for(mode in Mode.entries){
+        val g=Game(mode,2,42)
+        when(mode){
+            Mode.CUT->for(i in g.ids){g.move(i,-g.pieces[i].x,-g.pieces[i].y);g.drop(i)}
+            else -> repeat(100){if(!g.solved)g.tap(g.hint())}
+        }
+        assertTrue(g.solved)
+        val saved=g.encode()
+        val resumed=Game.decode(saved)
+        assertTrue(resumed.solved)
+        for(i in resumed.ids){assertFalse(resumed.tap(i));resumed.drop(i)}
+        assertEquals(saved,resumed.encode())
+    }
+ }
+ @Test fun undoPreservesTime(){
+    val g=Game(Mode.SHIFT,4,456)
+    val start=g.encode();val before=g.tiles.toList()
+    g.tap(g.hint());g.seconds=5;g.restore(start)
+    assertEquals(before,g.tiles);assertEquals(5,g.seconds);assertEquals(2,g.moves)
+ }
+ @Test fun wrongPlacement(){
+    val g=Game(Mode.CUT,6,16)
+    assertEquals(36,g.pieces.size)
+    g.pieces[0].apply{x=2.4f;y=3.4f}
+    g.drop(0)
+    assertEquals(0,g.pieces[0].group)
+    val restored=Game.decode(g.encode())
+    assertEquals(g.pieces,restored.pieces)
+ }
+ @Test fun pairs16(){
+    val g=Game(Mode.PAIRS,4,10)
+    assertEquals(8,g.tiles.toSet().size)
+    repeat(8){i->assertEquals(2,g.tiles.count{it==i})}
+ }
+ @Test fun deterministic(){
+    for(m in Mode.entries){
+        val g=Game(m,4,10)
+        assertEquals(g.encode(),Game(m,4,10).encode())
+        g.tap(0);assertEquals(g.encode(),Game.decode(g.encode()).encode())
+        assertTrue(runCatching{Game.decode(g.encode().dropLast(4))}.isFailure)
+    }
+ }
+}

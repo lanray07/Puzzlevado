@@ -1,0 +1,28 @@
+{
+  "locale": "sv-SE",
+  "title": "Puzzlevado – Pussel & Hitta par",
+  "short": "Gör pussel av dina favoritbilder.",
+  "description": "Välj och beskär ett foto till ditt pussel. Börja med fyra stora bitar. Hitta par, flytta brickor eller avslöja en bild genom att följa talen.\n\nSpela offline med profiler, familjealbum och ett dagligt pussel. Spara tre foton gratis. Ett valfritt engångsköp låser upp hela galleriet och obegränsat antal egna foton.",
+  "features": [
+    "Skapa ett fotopussel",
+    "Pussel",
+    "Hitta par",
+    "Skjutpussel",
+    "Hemlig bild",
+    "Dagens pussel",
+    "Familjealbum"
+  ],
+  "keywords": "Skapa ett fotopussel, Pussel, Hitta par, Skjutpussel, Hemlig bild",
+  "category": "Games / Puzzle",
+  "screenshots": [
+    "Gör pussel av dina favoritbilder.",
+    "Skapa ett fotopussel",
+    "Pussel",
+    "Hitta par",
+    "Skjutpussel",
+    "Dagens pussel",
+    "Familjealbum",
+    "Röstkommandon"
+  ],
+  "review": "NOT TESTED"
+}

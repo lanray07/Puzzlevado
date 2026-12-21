@@ -1,0 +1,28 @@
+{
+  "locale": "tr-TR",
+  "title": "Puzzlevado – Yapboz & Eşleri bul",
+  "short": "En sevdiğin fotoğrafları yapboza dönüştür.",
+  "description": "Fotoğrafını seçip kırparak yapboz oluştur. Dört büyük parçayla başla. Eşleri bul, kareleri kaydır veya sırayla sayıları seçerek resmi ortaya çıkar.\n\nProfiller, aile albümleri ve günlük yapboz ile çevrimdışı oyna. Üç fotoğrafı ücretsiz kaydet. İsteğe bağlı tek seferlik satın alımla galerinin tamamı açılır ve fotoğraf sınırı kalkar.",
+  "features": [
+    "Fotoğraftan yapboz oluştur",
+    "Yapboz",
+    "Eşleri bul",
+    "Kaydırmalı bulmaca",
+    "Gizli resim",
+    "Günün yapbozu",
+    "Aile albümleri"
+  ],
+  "keywords": "Fotoğraftan yapboz oluştur, Yapboz, Eşleri bul, Kaydırmalı bulmaca, Gizli resim",
+  "category": "Games / Puzzle",
+  "screenshots": [
+    "En sevdiğin fotoğrafları yapboza dönüştür.",
+    "Fotoğraftan yapboz oluştur",
+    "Yapboz",
+    "Eşleri bul",
+    "Kaydırmalı bulmaca",
+    "Günün yapbozu",
+    "Aile albümleri",
+    "Sesli komutlar"
+  ],
+  "review": "NOT TESTED"
+}

@@ -1,0 +1,28 @@
+{
+  "locale": "es-ES",
+  "title": "Puzzlevado – Rompecabezas & Buscar parejas",
+  "short": "Convierte tus fotos favoritas en puzles.",
+  "description": "Elige una foto, recórtala y crea un rompecabezas. Empieza con cuatro piezas grandes. Busca parejas, desliza fichas o descubre una imagen oculta siguiendo los números.\n\nJuega sin conexión con perfiles, álbumes familiares y un reto diario. Guarda tres fotos gratis. Una compra opcional desbloquea la galería completa y permite usar fotos sin límite.",
+  "features": [
+    "Crear un puzle con una foto",
+    "Rompecabezas",
+    "Buscar parejas",
+    "Puzle deslizante",
+    "Imagen oculta",
+    "Puzle diario",
+    "Álbumes familiares"
+  ],
+  "keywords": "Crear un puzle con una foto, Rompecabezas, Buscar parejas, Puzle deslizante, Imagen oculta",
+  "category": "Games / Puzzle",
+  "screenshots": [
+    "Convierte tus fotos favoritas en puzles.",
+    "Crear un puzle con una foto",
+    "Rompecabezas",
+    "Buscar parejas",
+    "Puzle deslizante",
+    "Puzle diario",
+    "Álbumes familiares",
+    "Comandos de voz"
+  ],
+  "review": "NOT TESTED"
+}

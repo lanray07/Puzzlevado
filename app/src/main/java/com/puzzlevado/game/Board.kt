@@ -1,0 +1,179 @@
+package com.puzzlevado.game
+
+import android.graphics.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.*
+import androidx.compose.ui.semantics.*
+import kotlin.math.*
+
+private class Shape(g:Game,i:Int){
+ val path=Path()
+ val region=Region()
+ init {
+    val q=1000f
+    val start=arrayOf(0f to 0f,q to 0f,q to q,0f to q)
+    path.moveTo(0f,0f)
+    g.edges(i).forEachIndexed{k,sign->
+        val (x,y)=start[k];val (a,b)=start[(k+1)%4]
+        val dx=a-x;val dy=b-y
+        fun px(u:Float,v:Float)=x+dx*u+dy*v*sign
+        fun py(u:Float,v:Float)=y+dy*u-dx*v*sign
+        fun curve(u:Float,v:Float,s:Float,t:Float,m:Float,n:Float)=
+            path.cubicTo(px(u,v),py(u,v),px(s,t),py(s,t),px(m,n),py(m,n))
+        if(sign!=0){
+            path.lineTo(px(.38f,0f),py(.38f,0f))
+            curve(.49f,0f,.31f,.21f,.5f,.21f)
+            curve(.69f,.21f,.51f,0f,.62f,0f)
+        }
+        path.lineTo(a,b)
+    }
+    path.close();region.setPath(path,Region(-250,-250,1250,1250))
+ }
+}
+@Composable fun Board(game:Game, bitmap:Bitmap,revision:Int,preview:Boolean,guide:Boolean,edges:Boolean,
+    selection:Int,onSelect:(Int)->Unit,hint:Int,accessible:String,locale:java.util.Locale,modifier:Modifier,changed:(Boolean)->Unit){
+ val g=game
+ val shapes=remember(g){g.ids.map{Shape(g,it)}}
+ val paint=remember{Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)}
+ var selected by remember(g,selection){mutableIntStateOf(selection)}
+ val choose by rememberUpdatedState(onSelect)
+ var zoom by remember(g){mutableFloatStateOf(1f)}
+ var pan by remember(g){mutableStateOf(Offset.Zero)}
+ var drag by remember(g){mutableIntStateOf(-1)}
+ val update by rememberUpdatedState(changed)
+ val show:(Int)->Boolean={i-> !edges || i%g.n==0 || i%g.n==g.n-1 || i/g.n==0 || i/g.n==g.n-1 || g.pieces[i].group<0}
+ val control=Modifier.pointerInput(g,preview,edges){
+    if(preview)return@pointerInput
+    awaitEachGesture {
+        val down=awaitFirstDown();down.consume()
+        val cell=zoom*min(size.width,size.height).toFloat()/(g.n+.52f)
+        fun at(p:Offset)=Offset((p.x-pan.x-size.width/2)/cell+g.n/2f,(p.y-pan.y-size.height/2)/cell+g.n/2f)
+        val start=at(down.position)
+        val jigsaw=g.mode==Mode.CUT
+        val hit=if(jigsaw) g.order.asReversed().firstOrNull{i->
+            val p=g.pieces[i]
+            var x=start.x-i%g.n-p.x-.5f;var y=start.y-i/g.n-p.y-.5f
+            repeat(p.turns){val t=x;x=y;y=-t}
+            p.group>=0 && show(i) && shapes[i].region.contains(((x+.5f)*1000).toInt(),((y+.5f)*1000).toInt())
+        }?:-1 else -1
+        var moved=false
+        var last=down.position
+        while(true){
+            val event=awaitPointerEvent()
+            if(event.changes.size>1){
+                zoom=(zoom*event.calculateZoom()).coerceIn(1f,3f)
+                val maxPan=min(size.width,size.height)*(zoom-1)/2f
+                val shift=pan+event.calculatePan()
+                pan=Offset(shift.x.coerceIn(-maxPan,maxPan),shift.y.coerceIn(-maxPan,maxPan))
+                event.changes.forEach{it.consume()};drag=-1
+                if(event.changes.none{it.pressed})return@awaitEachGesture
+                moved=true
+                continue
+            }
+            if(zoom*min(size.width,size.height)/(g.n+.52f)!=cell)return@awaitEachGesture
+            val e=event.changes.firstOrNull{it.id==down.id}?:break
+            if(!e.pressed)break
+            if((e.position-down.position).getDistance()>viewConfiguration.touchSlop) moved=true
+            if(moved && hit>=0){
+                val d=(e.position-last)/cell
+                g.move(hit,d.x,d.y);drag=hit;update(false);last=e.position
+            }
+            e.consume()
+        }
+        if(jigsaw){
+            if(hit>=0 && moved){g.drop(hit);selected=-1;update(true)}
+            else if(!moved && hit>=0 && (selected<0 || selected==hit)){
+                if(selected==hit && g.rotation){g.tap(hit);update(true)}
+                selected=hit;g.move(hit,0f,0f);update(false)
+            }else if(!moved && selected>=0){
+                val i=selected;val p=g.pieces[i]
+                g.move(i,floor(start.x)-i%g.n-p.x,floor(start.y)-i/g.n-p.y)
+                g.drop(i);selected=-1;update(true)
+            }
+            drag=-1;choose(selected)
+        }else if(!moved && start.x>=0 && start.y>=0 && start.x<g.n && start.y<g.n){
+            if(g.tap(start.y.toInt()*g.n+start.x.toInt()))update(true)
+        }
+    }
+ }
+ Canvas(modifier.then(control).semantics{contentDescription=accessible}){
+    @Suppress("UNUSED_VARIABLE") val version=revision
+    val c=drawContext.canvas.nativeCanvas
+    val step=(if(preview || g.solved)1f else zoom)*size.minDimension/(g.n+.52f)
+    c.save();c.clipRect(0f,0f,size.width,size.height);if(!preview && !g.solved)c.translate(pan.x,pan.y);c.translate((size.width-step*g.n)/2,(size.height-step*g.n)/2)
+    c.scale(step/1000f,step/1000f)
+    val side=g.n*1000f
+    val board=RectF(0f,0f,side,side)
+    val p=paint
+    p.style=Paint.Style.FILL;p.color=0xff112939.toInt()
+    c.drawRoundRect(board,36f,36f,p)
+    if(preview || g.solved)c.drawBitmap(bitmap,null,board,p)
+    else {
+        if(guide && g.mode==Mode.CUT){p.alpha=80;c.drawBitmap(bitmap,null,board,p);p.alpha=255}
+        val order=if(g.mode==Mode.CUT)g.order.sortedBy{if(g.pieces[it].group<0)0 else 1} else g.ids
+        for(i in order){
+            val x=i%g.n;val y=i/g.n
+            val piece=g.pieces[i]
+            val cut=g.mode==Mode.CUT
+            if(cut && !show(i))continue
+            c.save()
+            c.translate(x*1000f,y*1000f)
+            if(cut){
+                c.translate(piece.x*1000,piece.y*1000)
+                c.rotate(90f*piece.turns,500f,500f)
+            }
+            val tile=g.tiles[i]
+            val face=when(g.mode){
+                Mode.CUT -> i
+                Mode.SHIFT -> if(tile==g.count-1)-2 else tile
+                Mode.PAIRS -> if(i in g.found || i==g.first || i==g.second)tile else -1
+                Mode.FIND -> if(i in g.found)i else -1
+            }
+            p.style=Paint.Style.FILL
+            val box=RectF(20f,20f,980f,980f)
+            fun number(value:Int){
+                p.textSize=390f;p.typeface=Typeface.DEFAULT_BOLD;p.textAlign=Paint.Align.CENTER
+                p.color=Color.WHITE
+                c.drawText(String.format(locale,"%d",value),500f,500f-(p.ascent()+p.descent())/2,p)
+            }
+            if(face>=0){
+                p.alpha=255
+                c.save()
+                if(cut)c.clipPath(shapes[i].path) else c.clipRect(box)
+                val fy=if(g.mode==Mode.PAIRS)face/g.n*2 else face/g.n
+                val l=-(face%g.n)*1000f;val t=-fy*1000f
+                c.drawBitmap(bitmap,null,RectF(l,t,l+side,t+side),p);c.restore()
+                if(g.mode==Mode.PAIRS){
+                    p.color=0x88132d44.toInt();c.drawCircle(500f,500f,310f,p);number(tile+1)
+                }
+            }else if(face==-1){
+                p.color=if(g.wrong==i)0xffaf4231.toInt() else 0xff246274.toInt()
+                c.drawRoundRect(box,76f,76f,p)
+                if(g.mode==Mode.FIND) number(tile+1)
+                else {
+                    p.color=0xffedc98d.toInt()
+                    c.save();c.rotate(45f,500f,500f);c.drawRoundRect(300f,300f,700f,700f,55f,55f,p)
+                    p.color=0xff246274.toInt();c.drawCircle(500f,500f,105f,p);c.restore()
+                }
+            }
+            val active=i==selected || i==drag || i==hint
+            p.style=Paint.Style.STROKE
+            p.color=if(active)0xffffcd54.toInt() else if(cut && piece.group>=0)Color.WHITE else 0x559ac9c5
+            p.strokeWidth=if(active)48f else 13f
+            if(cut)c.drawPath(shapes[i].path,p) else if(active)c.drawRoundRect(box,65f,65f,p)
+            c.restore()
+        }
+        if(g.mode==Mode.CUT && hint>=0){
+            val l=hint%g.n*1000f;val t=hint/g.n*1000f
+            p.color=Color.YELLOW;p.style=Paint.Style.STROKE;p.strokeWidth=30f
+            c.drawRect(l,t,l+1000,t+1000,p)
+        }
+    }
+    c.restore()
+ }
+}

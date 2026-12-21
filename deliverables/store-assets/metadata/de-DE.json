@@ -1,0 +1,28 @@
+{
+  "locale": "de-DE",
+  "title": "Puzzlevado – Legepuzzle & Paare finden",
+  "short": "Mach aus deinen Lieblingsfotos Puzzles.",
+  "description": "Wähle ein Foto und schneide es für dein Puzzle zu. Starte mit vier großen Teilen. Finde Paare, verschiebe Kacheln oder decke ein Bild in der richtigen Zahlenfolge auf.\n\nSpiele offline mit eigenen Profilen, Familienalben und einem Tagespuzzle. Drei Fotos sind kostenlos. Mit einem optionalen Einmalkauf kannst du die ganze Galerie und unbegrenzt viele eigene Fotos nutzen.",
+  "features": [
+    "Fotopuzzle erstellen",
+    "Legepuzzle",
+    "Paare finden",
+    "Schiebepuzzle",
+    "Geheimbild",
+    "Tagespuzzle",
+    "Familienalben"
+  ],
+  "keywords": "Fotopuzzle erstellen, Legepuzzle, Paare finden, Schiebepuzzle, Geheimbild",
+  "category": "Games / Puzzle",
+  "screenshots": [
+    "Mach aus deinen Lieblingsfotos Puzzles.",
+    "Fotopuzzle erstellen",
+    "Legepuzzle",
+    "Paare finden",
+    "Schiebepuzzle",
+    "Tagespuzzle",
+    "Familienalben",
+    "Sprachbefehle"
+  ],
+  "review": "NOT TESTED"
+}

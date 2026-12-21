@@ -1,0 +1,28 @@
+{
+  "locale": "id-ID",
+  "title": "Puzzlevado – Susun gambar & Cari pasangan",
+  "short": "Ubah foto favorit menjadi puzzle.",
+  "description": "Pilih dan potong foto untuk membuat puzzle. Mulailah dengan empat kepingan besar. Cari pasangan, geser ubin, atau pilih angka secara berurutan untuk membuka gambar.\n\nMainkan secara luring dengan profil, album keluarga, dan puzzle harian. Simpan tiga foto gratis. Pembelian satu kali opsional membuka seluruh galeri dan menghapus batas foto.",
+  "features": [
+    "Buat puzzle foto",
+    "Susun gambar",
+    "Cari pasangan",
+    "Puzzle geser",
+    "Gambar misteri",
+    "Puzzle harian",
+    "Album keluarga"
+  ],
+  "keywords": "Buat puzzle foto, Susun gambar, Cari pasangan, Puzzle geser, Gambar misteri",
+  "category": "Games / Puzzle",
+  "screenshots": [
+    "Ubah foto favorit menjadi puzzle.",
+    "Buat puzzle foto",
+    "Susun gambar",
+    "Cari pasangan",
+    "Puzzle geser",
+    "Puzzle harian",
+    "Album keluarga",
+    "Perintah suara"
+  ],
+  "review": "NOT TESTED"
+}

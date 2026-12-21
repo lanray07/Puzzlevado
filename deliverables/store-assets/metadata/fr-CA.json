@@ -1,0 +1,28 @@
+{
+  "locale": "fr-CA",
+  "title": "Puzzlevado – Puzzle classique & Jeu de paires",
+  "short": "Transformez vos photos préférées en puzzles.",
+  "description": "Choisissez une photo, recadrez-la et créez un puzzle. Commencez avec quatre grandes pièces. Trouvez les paires, déplacez les tuiles ou dévoilez une image en suivant les nombres.\n\nJouez hors connexion avec des profils, des albums de famille et un défi quotidien. Enregistrez trois photos gratuitement. Un achat unique facultatif débloque toute la galerie et les photos illimitées.",
+  "features": [
+    "Créer un puzzle photo",
+    "Puzzle classique",
+    "Jeu de paires",
+    "Taquin",
+    "Image mystère",
+    "Puzzle du jour",
+    "Albums de famille"
+  ],
+  "keywords": "Créer un puzzle photo, Puzzle classique, Jeu de paires, Taquin, Image mystère",
+  "category": "Games / Puzzle",
+  "screenshots": [
+    "Transformez vos photos préférées en puzzles.",
+    "Créer un puzzle photo",
+    "Puzzle classique",
+    "Jeu de paires",
+    "Taquin",
+    "Puzzle du jour",
+    "Albums de famille",
+    "Commandes vocales"
+  ],
+  "review": "NOT TESTED"
+}

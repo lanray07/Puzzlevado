@@ -1,0 +1,28 @@
+{
+  "locale": "pl-PL",
+  "title": "Puzzlevado – Puzzle klasyczne & Znajdź pary",
+  "short": "Zamień ulubione zdjęcia w puzzle.",
+  "description": "Wybierz i przytnij zdjęcie, by stworzyć puzzle. Zacznij od czterech dużych elementów. Znajduj pary, przesuwaj płytki lub odsłaniaj obraz, wybierając kolejne liczby.\n\nGraj offline z profilami, albumami rodzinnymi i codziennym wyzwaniem. Zapisz trzy zdjęcia za darmo. Opcjonalny jednorazowy zakup odblokowuje całą galerię i znosi limit zdjęć.",
+  "features": [
+    "Ułóż puzzle ze zdjęcia",
+    "Puzzle klasyczne",
+    "Znajdź pary",
+    "Przesuwanka",
+    "Ukryty obraz",
+    "Puzzle dnia",
+    "Albumy rodzinne"
+  ],
+  "keywords": "Ułóż puzzle ze zdjęcia, Puzzle klasyczne, Znajdź pary, Przesuwanka, Ukryty obraz",
+  "category": "Games / Puzzle",
+  "screenshots": [
+    "Zamień ulubione zdjęcia w puzzle.",
+    "Ułóż puzzle ze zdjęcia",
+    "Puzzle klasyczne",
+    "Znajdź pary",
+    "Przesuwanka",
+    "Puzzle dnia",
+    "Albumy rodzinne",
+    "Polecenia głosowe"
+  ],
+  "review": "NOT TESTED"
+}
