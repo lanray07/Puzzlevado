@@ -10,9 +10,9 @@ The app has 22 selectable regional configurations. See localization.csv for key 
 
 | Capability | Evidence and boundary |
 |---|---|
-| Fire OS | BLOCKED pending actual tablets, firmware and store setup |
+| Fire OS | KFTRWI API 28 gameplay checked. Full model and firmware coverage NOT TESTED. |
 | Generic Android | API 26 minimum, target API 35, compile API 36 |
-| Speech input | NOT TESTED for every locale and device, Android recognition provider required |
+| Speech input | BLOCKED on KFTRWI because Android reported no recognition service. PASS for English touch fallback without a microphone request. Actual recognition across locales is NOT TESTED. |
 | Speech output | NOT TESTED for every locale and device, TTS language availability checked before speaking |
 | Accessibility | NOT TESTED for TalkBack, switch access and expanded text per locale |
 | Family disclosures | NOT TESTED for regional legal suitability |

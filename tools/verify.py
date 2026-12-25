@@ -21,6 +21,7 @@ matrix=list(csv.DictReader((out/'localization.csv').open(encoding='utf-8-sig')))
 for row in matrix:
  values=json.loads((assets/(row['file']+'.json')).read_text('utf8'))
  assert values.keys()==en.keys() and all(v.strip() for v in values.values())
+ assert int(row['keys'])==len(values) and int(row['blank'])==0
  assert len(set(values[k] for k in ['home','gallery','today','photo','jigsaw','slide','memory','reveal']))==8
  listing=json.loads((out/('store-assets/metadata/'+row['locale']+'.json')).read_text('utf8'))
  assert len(listing['screenshots'])==8
@@ -30,6 +31,9 @@ print('PASS',len(rows),'distinct image hashes and decoded sources,',len(en),'key
 for apk in (out/'android').rglob('*.apk'):
  with zipfile.ZipFile(apk) as z:
   assert z.testzip()==None and 'classes.dex' in z.namelist()
+  for config in matrix:
+   filename=config['file']+'.json'
+   assert json.loads(z.read('assets/'+filename))==json.loads((assets/filename).read_text('utf8')),filename
   assert len([n for n in z.namelist() if n.startswith('assets/') and n.endswith('.webp')])==len(rows)
   for row in rows:assert hashlib.sha256(z.read('assets/'+row['id']+'.webp')).hexdigest()==row['sha256']
  print('PASS',apk,sha(apk))
