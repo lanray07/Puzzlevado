@@ -3,6 +3,27 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class EngineTest {
+ @Test fun preparingPickupLeavesGameUntouchedUntilDrag(){
+    val g=Game(Mode.CUT,8,13)
+    val saved=g.encode()
+    val pending=requireNotNull(g.prepareDrag(7))
+    assertEquals(saved,g.encode())
+    pending.raise()
+    assertEquals(7,g.order.last())
+    assertEquals(0,g.moves)
+    assertNull(g.prepareDrag(-1))
+ }
+ @Test fun switchingBetweenSinglesAndPairsReusesMeasuredLayer(){
+    val single=DragBounds(listOf(63),8)
+    for(ids in listOf(listOf(0,1),listOf(0,8),listOf(9,10,17,18))){
+        val bounds=DragBounds(ids,8)
+        assertEquals(single.layerWidth,bounds.layerWidth,0f)
+        assertEquals(single.layerHeight,bounds.layerHeight,0f)
+        assertTrue(bounds.width<=bounds.layerWidth && bounds.height<=bounds.layerHeight)
+    }
+    val row=DragBounds((0..7).toList(),8)
+    assertEquals(row.width,row.layerWidth,0f)
+ }
  @Test fun snapChecksGridNeighboursInOrderWithoutWrapping(){
     val g=Game(Mode.CUT,4,19)
     g.pieces.forEach{it.x=-1f;it.y=-1f}

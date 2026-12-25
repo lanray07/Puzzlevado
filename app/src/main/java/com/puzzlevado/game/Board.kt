@@ -91,6 +91,17 @@ private class BoardSprite(game:Game,top:List<Int>){
     val visible=mutableStateOf(top.isNotEmpty())
     val members=mutableStateOf(top.ifEmpty{listOf(0)})
     val bounds=mutableStateOf(DragBounds(members.value,game.n))
+    // Only dimensions invalidate measurement. Origins change at every pickup.
+    val size=mutableStateOf(bounds.value.surfaceSize())
+    fun lift(gesture:Game.Drag){
+        gesture.raise()
+        if(members.value!=gesture.group){
+            members.value=gesture.group
+            bounds.value=gesture.bounds
+            size.value=gesture.bounds.surfaceSize()
+        }
+    }
+    private fun DragBounds.surfaceSize()=androidx.compose.ui.geometry.Size(layerWidth,layerHeight)
 }
 
 @Composable fun Board(game:Game, bitmap:Bitmap,revision:Int,boardRevision:IntState,preview:Boolean,guide:Boolean,edges:Boolean,
@@ -119,11 +130,9 @@ private class BoardSprite(game:Game,top:List<Int>){
  var displacement by sprite.offset
  var drag by sprite.drag
  val isolated=sprite.visible
- var group by sprite.members
- var layerBounds by sprite.bounds
- val spriteSize by remember(sprite){derivedStateOf{
-    androidx.compose.ui.geometry.Size(layerBounds.width,layerBounds.height)
- }}
+ val group by sprite.members
+ val layerBounds by sprite.bounds
+ val spriteSize by sprite.size
  val update by rememberUpdatedState(changed)
  val show:(Int)->Boolean={i-> !edges || i%g.n==0 || i%g.n==g.n-1 || i/g.n==0 || i/g.n==g.n-1 || g.pieces[i].group<0}
  // An ordinary drag changes neither the set of actions nor their labels.
@@ -148,7 +157,8 @@ private class BoardSprite(game:Game,top:List<Int>){
             p.group>=0 && show(i) && shapes[i].region.contains(((x+.5f)*1000).toInt(),((y+.5f)*1000).toInt())
         }?:-1 else -1
         var moved=false
-        var gesture:Game.Drag?=null
+        val gesture=g.prepareDrag(hit)
+        var lifted=false
         var last=down.position
         while(true){
             val event=awaitPointerEvent()
@@ -166,16 +176,13 @@ private class BoardSprite(game:Game,top:List<Int>){
             val e=event.changes.firstOrNull{it.id==down.id}?:break
             if(!e.pressed)break
             if((e.position-down.position).getDistance()>viewConfiguration.touchSlop) moved=true
-            if(moved && hit>=0){
+            if(moved && gesture!=null){
                 val d=(e.position-last)/cell
-                if(gesture==null){
-                    gesture=g.beginDrag(hit)
-                    if(gesture!=null && group!=gesture.group){
-                        group=gesture.group
-                        layerBounds=DragBounds(group,g.n)
-                    }
+                if(!lifted){
+                    sprite.lift(gesture)
+                    lifted=true
                 }
-                gesture?.shift(d.x,d.y)
+                gesture.shift(d.x,d.y)
                 displacement=Offset(g.pieces[hit].x,g.pieces[hit].y)
                 isolated.value=true
                 drag=hit;last=e.position
@@ -284,7 +291,7 @@ private class BoardSprite(game:Game,top:List<Int>){
     c.clipRect(0f,0f,size.width,size.height)
     val step=if(overlay){
         val bounds=layerBounds
-        val unit=min(size.width/bounds.width,size.height/bounds.height)
+        val unit=min(size.width/bounds.layerWidth,size.height/bounds.layerHeight)
         c.translate(-bounds.left*unit,-bounds.top*unit)
         unit
     }else{
@@ -309,6 +316,11 @@ private class BoardSprite(game:Game,top:List<Int>){
         }
         val liftedGroup=if(moving.isEmpty())null else g.pieces[moving.first()].group
         val useAtlas=zoom==1f && g.mode==Mode.CUT
+        // Read Compose state once per display list, not for each tile.
+        val loose=if(useAtlas)atlas else null
+        val fixed=if(useAtlas && !overlay)fixedAtlas else null
+        val selectionId=selected
+        val dragId=if(overlay)drag else -1
         // Stable two-pass traversal: locked pieces below loose pieces. Avoid
         // allocating a filtered list and sorting it on every pickup and drop.
         val layered=g.mode==Mode.CUT && !overlay
@@ -318,8 +330,8 @@ private class BoardSprite(game:Game,top:List<Int>){
             if(layered && ((piece.group<0)!=(pass==0) || piece.group==liftedGroup))continue
             val cut=g.mode==Mode.CUT
             if(cut && !show(i))continue
-            val texture=if(!useAtlas)null else if(piece.group<0)fixedAtlas else atlas
-            val active=i==selected || (overlay && i==drag) || i==hint
+            val texture=if(piece.group<0)fixed else loose
+            val active=i==selectionId || i==dragId || i==hint
             // Stationary atlas tiles already contain the seam. Position them
             // directly, without a save, transform and restore for each tile.
             if(texture!=null && !active && !overlay && piece.turns==0){

@@ -16,6 +16,10 @@ internal class DragBounds(group:List<Int>, n:Int){
     // introduced subpixel differences between equally sized groups.
     val width=(group.maxOf{it%n}-group.minOf{it%n})+1.52f
     val height=(group.maxOf{it/n}-group.minOf{it/n})+1.52f
+    // Share one measured layer across singles, pairs and compact groups.
+    // Extra room extends right/down only, leaving the origin unchanged.
+    val layerWidth=maxOf(width,2.52f)
+    val layerHeight=maxOf(height,2.52f)
 }
 class Game(val mode:Mode, val n:Int, val seed:Int, val rotation:Boolean=false) {
     init { require(n in 2..20 && (mode!=Mode.PAIRS || n%2==0)) }
@@ -118,6 +122,16 @@ class Game(val mode:Mode, val n:Int, val seed:Int, val rotation:Boolean=false) {
     }
     // A group's membership and travel limits stay fixed until drop.
     inner class Drag internal constructor(internal val group:List<Int>){
+        internal val bounds=DragBounds(group,n)
+        // Prepare on down, but leave the saved stacking order untouched
+        // until movement crosses touch slop. A tap or pinch may follow.
+        internal fun raise(){
+            val start=order.size-group.size
+            if(group.indices.any{order[start+it]!=group[it]}){
+                order.removeAll(group.toSet())
+                order.addAll(group)
+            }
+        }
         private val left=-group.minOf{it%n}.toFloat()
         private val right=(n-1-group.maxOf{it%n}).toFloat()
         private val top=-group.minOf{it/n}.toFloat()
@@ -133,17 +147,11 @@ class Game(val mode:Mode, val n:Int, val seed:Int, val rotation:Boolean=false) {
             }
         }
     }
-    internal fun beginDrag(i:Int):Drag?{
+    internal fun prepareDrag(i:Int):Drag?{
         if(mode!=Mode.CUT || i !in pieces.indices || pieces[i].group<0)return null
-        val group=members(i)
-        // A resumed group usually already occupies the top of the stack.
-        val start=order.size-group.size
-        if(group.indices.any{order[start+it]!=group[it]}){
-            order.removeAll(group.toSet())
-            order.addAll(group)
-        }
-        return Drag(group)
+        return Drag(members(i))
     }
+    internal fun beginDrag(i:Int)=prepareDrag(i)?.also{it.raise()}
     fun move(i:Int,dx:Float,dy:Float){
         beginDrag(i)?.shift(dx,dy)
     }

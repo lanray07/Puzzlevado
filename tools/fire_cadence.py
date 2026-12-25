@@ -108,6 +108,8 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--pairs", type=int, default=3)
     parser.add_argument("--sustained", action="store_true")
+    parser.add_argument("--alternate", action="store_true",
+                        help="Alternate a single piece and a pair on successive launches")
     parser.add_argument("--release-qa", action="store_true", help="Target the -PfireReleaseQa build")
     parser.add_argument("--reinstall", type=Path, metavar="APK",
                         help="Reinstall this release QA APK before each restart, retaining saves")
@@ -121,6 +123,8 @@ if __name__ == "__main__":
         parser.error("Restarts must be nonnegative")
     if args.pairs < 1:
         parser.error("Specify at least one pair")
+    if args.alternate and (not args.restarts or args.pairs != 1):
+        parser.error("--alternate requires --restarts and --pairs 1")
     sdk = os.getenv("ANDROID_HOME") or os.getenv("ANDROID_SDK_ROOT")
     if not sdk and os.name == "nt":
         sdk = Path(os.environ["LOCALAPPDATA"]) / "Android/sdk"
@@ -151,6 +155,8 @@ if __name__ == "__main__":
                 shell("input tap 470 607")
                 time.sleep(1)
             a,b = "570 520","1000 895" if args.sustained else "710 700"
+            if args.alternate and (i//per_set)%2 == 0:
+                a,b = "315 520","760 900" if args.sustained else "390 595"
             if i%2:
                 a,b = b,a
             row = sustained(shell, device, a, b) if args.sustained else measure(shell, a, b)
