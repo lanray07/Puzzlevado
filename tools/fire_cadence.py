@@ -1,6 +1,7 @@
 """Measure actual presentation cadence and release work on the API 28 Fire QA build."""
 import argparse
 import csv
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -15,6 +16,18 @@ def check(shell):
         raise RuntimeError("Expected the QA board in the foreground")
     if "1920x1200" not in shell("dumpsys window displays | grep cur="):
         raise RuntimeError("Expected landscape 1920x1200")
+
+
+def reinstall(shell, device, apk, digest):
+    """Replace the release QA binary, keeping its saved puzzle and preferences."""
+    if hashlib.sha256(apk.read_bytes()).hexdigest() != digest:
+        raise RuntimeError("APK changed during the benchmark")
+    subprocess.run([*device, "install", "-r", apk], check=True, timeout=90)
+    path = shell("pm path " + PKG).strip()
+    if not path.startswith("package:/data/app/") or "\n" in path:
+        raise RuntimeError("Expected a single installed release QA APK")
+    if not shell("sha256sum " + path[len("package:"):]).startswith(digest):
+        raise RuntimeError("Installed release QA hash mismatch")
 
 
 def sustained(shell, device, start, end):
@@ -96,6 +109,8 @@ if __name__ == "__main__":
     parser.add_argument("--pairs", type=int, default=3)
     parser.add_argument("--sustained", action="store_true")
     parser.add_argument("--release-qa", action="store_true", help="Target the -PfireReleaseQa build")
+    parser.add_argument("--reinstall", type=Path, metavar="APK",
+                        help="Reinstall this release QA APK before each restart, retaining saves")
     parser.add_argument("--restarts", type=int, default=0,
                         help="Force-stop and resume an English QA game before each set of pairs")
     args = parser.parse_args()
@@ -110,6 +125,15 @@ if __name__ == "__main__":
     if not sdk and os.name == "nt":
         sdk = Path(os.environ["LOCALAPPDATA"]) / "Android/sdk"
     device = [Path(sdk) / "platform-tools/adb" if sdk else "adb", "-s", args.serial]
+    if args.reinstall:
+        if not args.release_qa or not args.restarts or not sdk:
+            parser.error("--reinstall requires --release-qa, --restarts and an Android SDK")
+        aapt = Path(sdk) / "build-tools/35.0.0" / ("aapt.exe" if os.name == "nt" else "aapt")
+        manifest = subprocess.check_output([aapt, "dump", "badging", args.reinstall])
+        if not manifest.startswith(f"package: name='{PKG}' ".encode()) or b"application-debuggable" in manifest:
+            parser.error("Expected the non-debuggable release QA package")
+        digest = hashlib.sha256(args.reinstall.read_bytes()).hexdigest()
+        print("APK SHA-256", digest, flush=True)
     def shell(command):
         return subprocess.check_output([*device, "shell", command], text=True, timeout=20)
     with args.output.open("w", newline="") as out:
@@ -117,7 +141,11 @@ if __name__ == "__main__":
         for i in range(per_set * max(1, args.restarts)):
             if args.restarts and i % per_set == 0:
                 check(shell)
-                shell(f"am force-stop {PKG}; am start -W -n {PKG}/com.puzzlevado.game.MainActivity")
+                if args.reinstall:
+                    reinstall(shell, device, args.reinstall, digest)
+                    shell(f"am start -W -n {PKG}/com.puzzlevado.game.MainActivity")
+                else:
+                    shell(f"am force-stop {PKG}; am start -W -n {PKG}/com.puzzlevado.game.MainActivity")
                 time.sleep(1)
                 check(shell)
                 shell("input tap 470 607")

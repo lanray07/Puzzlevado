@@ -103,6 +103,16 @@ class Game(val mode:Mode, val n:Int, val seed:Int, val rotation:Boolean=false) {
             if(i>=count-n) 0 else sign(2*i),if(i%n==0) 0 else -sign(2*i-1))
     }
     fun members(i:Int)=ids.filter{pieces[it].group==pieces[i].group}
+    // Only peel off a complete, contiguous top group. A just-merged group
+    // can straddle another piece in the saved stacking order.
+    internal fun topSprite():List<Int>{
+        if(mode!=Mode.CUT)return emptyList()
+        val top=order.lastOrNull{pieces[it].group>=0}?:return emptyList()
+        val anchor=pieces[top]
+        val group=members(top)
+        if(group.any{pieces[it].x!=anchor.x || pieces[it].y!=anchor.y})return emptyList()
+        return if(order.filter{pieces[it].group>=0}.takeLast(group.size)==group)group else emptyList()
+    }
     internal fun trayIds(edgesOnly:Boolean)=ids.filter{
         pieces[it].group>=0 && (!edgesOnly || edges(it).contains(0))
     }
@@ -126,8 +136,12 @@ class Game(val mode:Mode, val n:Int, val seed:Int, val rotation:Boolean=false) {
     internal fun beginDrag(i:Int):Drag?{
         if(mode!=Mode.CUT || i !in pieces.indices || pieces[i].group<0)return null
         val group=members(i)
-        order.removeAll(group.toSet())
-        order.addAll(group)
+        // A resumed group usually already occupies the top of the stack.
+        val start=order.size-group.size
+        if(group.indices.any{order[start+it]!=group[it]}){
+            order.removeAll(group.toSet())
+            order.addAll(group)
+        }
         return Drag(group)
     }
     fun move(i:Int,dx:Float,dy:Float){
@@ -144,9 +158,21 @@ class Game(val mode:Mode, val n:Int, val seed:Int, val rotation:Boolean=false) {
             set.forEach{pieces[it].apply{x=0f;y=0f;group=-1}}
             return
         }
-        val target=set.flatMap{neighbours(it)}.filter{it !in set}.map{pieces[it]}
-            .firstOrNull{it.turns==0 && it.group>=0 && close(it.x,it.y)}?:return
-        set.forEach{pieces[it].apply{x=target.x;y=target.y;group=target.group}}
+        // Preserve the original left/right/up/down snap priority without
+        // building a list of every neighbour for the whole group.
+        fun match(index:Int):Piece?{
+            val candidate=pieces[index]
+            return candidate.takeIf{it.group>=0 && it.group!=p.group && it.turns==0 && close(it.x,it.y)}
+        }
+        for(id in set){
+            val target=(if(id%n>0)match(id-1) else null)
+                ?: (if(id%n<n-1)match(id+1) else null)
+                ?: (if(id>=n)match(id-n) else null)
+                ?: (if(id<count-n)match(id+n) else null)
+                ?: continue
+            set.forEach{pieces[it].apply{x=target.x;y=target.y;group=target.group}}
+            return
+        }
     }
     fun restore(previous:String){
         val before=decode(previous)

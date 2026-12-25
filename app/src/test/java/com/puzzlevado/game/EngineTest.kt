@@ -3,6 +3,41 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class EngineTest {
+ @Test fun snapChecksGridNeighboursInOrderWithoutWrapping(){
+    val g=Game(Mode.CUT,4,19)
+    g.pieces.forEach{it.x=-1f;it.y=-1f}
+    // Index 3 is adjacent in storage but lies on the opposite board edge.
+    for(id in listOf(3,4,5,8))g.pieces[id].apply{x=1f;y=1f}
+    g.drop(4)
+    assertEquals(5,g.pieces[4].group)
+    val first=g.beginDrag(4)!!
+    val before=g.order.toList()
+    assertEquals(first.group,g.beginDrag(5)!!.group)
+    assertEquals(before,g.order)
+    g.drop(5)
+    assertEquals(8,g.pieces[4].group)
+    assertEquals(8,g.pieces[5].group)
+ }
+ @Test fun restoredSpritePreservesStackingAndPosition(){
+    val g=Game(Mode.CUT,8,17)
+    assertEquals(listOf(63),g.topSprite())
+    g.pieces[63].group=-1
+    assertEquals(listOf(62),g.topSprite())
+    g.pieces[62].group=60
+    g.pieces[62].x=g.pieces[60].x
+    g.pieces[62].y=g.pieces[60].y
+    assertTrue(g.topSprite().isEmpty())
+    g.beginDrag(60)
+    val saved=g.encode()
+    val restored=Game.decode(saved)
+    assertEquals(listOf(60,62),restored.topSprite())
+    assertEquals(saved,restored.encode())
+    restored.pieces[62].x+=.5f
+    assertTrue(restored.topSprite().isEmpty())
+    restored.pieces.forEach{it.group=-1}
+    assertTrue(restored.topSprite().isEmpty())
+    assertTrue(Game(Mode.SHIFT,3,17).topSprite().isEmpty())
+ }
  @Test fun freeDropPreservesSpriteUntilJoinOrLock(){
     val game=Game(Mode.CUT,8,17)
     val first=game.pieces[0]

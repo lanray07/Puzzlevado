@@ -101,9 +101,14 @@ import kotlinx.coroutines.*
     // should not replace the text style or change the FlowRow's measurements.
     val shape=ButtonDefaults.outlinedShape
     Box(Modifier.heightIn(min=48.dp).widthIn(min=ButtonDefaults.MinWidth)
-        .graphicsLayer{alpha=if(available.value)1f else .38f}
+        .graphicsLayer{
+            // The text and border don't overlap. Fade them directly without
+            // allocating an offscreen buffer for the disabled state.
+            compositingStrategy=CompositingStrategy.ModulateAlpha
+            alpha=if(available.value)1f else .38f
+        }
         .clip(shape).border(1.dp,MaterialTheme.colorScheme.outline,shape)
-        .clickable(enabled=available.value,role=Role.Button,onClick=onUndo)
+        .composed { clickable(enabled=available.value,role=Role.Button,onClick=onUndo) }
         .padding(ButtonDefaults.ContentPadding),contentAlignment=Alignment.Center){
         Text(label,color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelLarge)
     }

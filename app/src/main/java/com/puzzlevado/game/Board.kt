@@ -84,6 +84,15 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
     image.prepareToDraw()
     CutAtlas(image,src,RectF(-margin,-margin,1000+margin,1000+margin))
 }
+private class BoardSprite(game:Game,top:List<Int>){
+    private val anchor=top.firstOrNull()?.let{game.pieces[it]}
+    val offset=mutableStateOf(if(anchor==null)Offset.Zero else Offset(anchor.x,anchor.y))
+    val drag=mutableIntStateOf(-1)
+    val visible=mutableStateOf(top.isNotEmpty())
+    val members=mutableStateOf(top.ifEmpty{listOf(0)})
+    val bounds=mutableStateOf(DragBounds(members.value,game.n))
+}
+
 @Composable fun Board(game:Game, bitmap:Bitmap,revision:Int,boardRevision:IntState,preview:Boolean,guide:Boolean,edges:Boolean,
     selection:Int,onSelect:(Int)->Unit,hint:Int,accessible:String,locale:java.util.Locale,modifier:Modifier,changed:(Boolean)->Unit){
  val g=game
@@ -102,15 +111,17 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
  val choose by rememberUpdatedState(onSelect)
  var zoom by remember(g){mutableFloatStateOf(1f)}
  var pan by remember(g){mutableStateOf(Offset.Zero)}
- // Only the layer transform observes movement between pickup and drop.
- var displacement by remember(g){mutableStateOf(Offset.Zero)}
- var drag by remember(g){mutableIntStateOf(-1)}
- // A free drop leaves the topmost group in its sprite. External board
- // edits (Undo, tray selection, hints) discard that cached separation.
- val isolated by rememberUpdatedState(remember(g,revision,edges,preview){mutableStateOf(false)})
- var group by remember(g){mutableStateOf(listOf(0))}
- var layerBounds by remember(g){mutableStateOf(DragBounds(listOf(0),g.n))}
- val spriteSize by remember(g){derivedStateOf{
+ // Prepare the saved top group with the board. The first touch can
+ // reuse its measured layer and the stationary pieces' display list.
+ val sprite=remember(g,revision,edges,preview){
+    BoardSprite(g,if(edges || preview)emptyList() else g.topSprite())
+ }
+ var displacement by sprite.offset
+ var drag by sprite.drag
+ val isolated=sprite.visible
+ var group by sprite.members
+ var layerBounds by sprite.bounds
+ val spriteSize by remember(sprite){derivedStateOf{
     androidx.compose.ui.geometry.Size(layerBounds.width,layerBounds.height)
  }}
  val update by rememberUpdatedState(changed)
@@ -122,7 +133,7 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
  val cutTitles=remember(g,locale){if(g.mode==Mode.CUT)g.ids.map{i->
     String.format(locale,"%d · %s",i+1,positions[i])
  } else emptyList()}
- val control=Modifier.pointerInput(g,preview,edges,selection){
+ val control=Modifier.pointerInput(sprite,selection){
     if(preview)return@pointerInput
     awaitEachGesture {
         val down=awaitFirstDown();down.consume()
@@ -252,9 +263,9 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
                     val delta=displacement
                     translationX=w/2f+pan.x+(bounds.left+delta.x-g.n/2f)*cell
                     translationY=h/2f+pan.y+(bounds.top+delta.y-g.n/2f)*cell
-                    // A single piece already has an atlas texture. Only
+                    // Small groups can use their atlas tiles directly. Only
                     // composite a group when the intermediate fits the board.
-                    if(group.size>1 && width.toLong()*height <= w.toLong()*h && max(width,height)<=2048)
+                    if(group.size>4 && width.toLong()*height <= w.toLong()*h && max(width,height)<=2048)
                         compositingStrategy=CompositingStrategy.Offscreen
                 }
             }
