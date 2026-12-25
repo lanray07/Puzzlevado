@@ -10,7 +10,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.lazy.*
@@ -48,15 +50,55 @@ import kotlinx.coroutines.*
  }
 }
 
-// Only this text observes clock ticks. Rebuilding the tray and the board once
-// per second during a drag causes visible stalls on older Fire tablets.
-@Composable private fun MoveClock(t:Words,moves:Int,seconds:IntState){
-    Text(t("moves")+" "+t.num(moves)+"    "+clockText(seconds.intValue,t.locale))
+// Reserve the width of each counter until its digit count changes. Keep ticks
+// and ordinary drops out of layout while exposing both values to screen readers.
+@Composable private fun Counter(template:String, label:State<String>){
+    val style=LocalTextStyle.current
+    val measurer=rememberTextMeasurer()
+    val sample=remember(measurer,style,template){measurer.measure(template,style)}
+    val color=LocalContentColor.current
+    val density=androidx.compose.ui.platform.LocalDensity.current
+    val paint=remember(color,style,density){
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{
+            this.color=color.toArgb()
+            textSize=with(density){style.fontSize.toPx()}
+            isSubpixelText=true
+        }
+    }
+    Spacer(Modifier.layout { child,constraints ->
+        val item=child.measure(Constraints.fixed(
+            sample.size.width.coerceIn(constraints.minWidth,constraints.maxWidth),
+            sample.size.height.coerceIn(constraints.minHeight,constraints.maxHeight)))
+        layout(item.width,item.height){item.place(0,0)}
+    }.graphicsLayer().semantics{contentDescription=label.value}.drawBehind{
+        val text=label.value
+        val width=paint.measureText(text).coerceAtLeast(1f)
+        val factor=minOf(1f,size.width/width)
+        val x=if(layoutDirection==LayoutDirection.Rtl)size.width-width*factor else 0f
+        val canvas=drawContext.canvas.nativeCanvas
+        canvas.save()
+        canvas.translate(x,0f)
+        canvas.scale(factor,1f)
+        canvas.drawText(text,0f,sample.firstBaseline,paint)
+        canvas.restore()
+    })
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun MoveClock(t:Words,moves:IntState,seconds:IntState){
+    val time=remember(t,seconds){derivedStateOf{clockText(seconds.intValue,t.locale)}}
+    val count=remember(t,moves){derivedStateOf{t("moves")+" "+t.num(moves.intValue)}}
+    val minutes by remember(seconds){derivedStateOf{(seconds.intValue/60).toString().length.coerceAtLeast(2)}}
+    val digits by remember(moves){derivedStateOf{moves.intValue.toString().length.coerceAtLeast(3)}}
+    FlowRow(horizontalArrangement=Arrangement.spacedBy(12.dp)){
+        Counter(t("moves")+" "+t.num(8).repeat(digits),count)
+        Counter(t.num(8).repeat(minutes)+":"+t.num(88),time)
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun Play(vm:Model,t:Words,g:Game,id:String,foreground:Boolean,paused:Boolean,pause:(Boolean)->Unit,
- flag:(String)->Boolean,commands:(Map<String,()->Unit>)->Unit,mic:(()->Unit)?,exit:()->Unit,replay:()->Unit,save:()->Unit,sound:()->Unit){
+ flag:(String)->Boolean,commands:(Map<String,()->Unit>)->Unit,mic:(()->Unit)?,exit:()->Unit,replay:()->Unit,persist:(String)->Unit,sound:()->Unit){
  val bmp by produceState<Result<Bitmap>?>(null,id){value=runCatching{vm.bitmap(id)}}
  val image=bmp?.getOrNull()
  if(image==null){Page{Text(t(if(bmp==null)"loading" else "error"));Action(t("back"),run=exit)};return}
@@ -64,6 +106,9 @@ import kotlinx.coroutines.*
  var previous by remember(g){mutableStateOf(g.encode())}
  var selection by remember(g){mutableIntStateOf(-1)}
  var rev by remember(g){mutableIntStateOf(0)}
+ val moves=remember(g){mutableIntStateOf(g.moves)}
+ var locked by remember(g){mutableIntStateOf(g.pieces.count{it.group<0})}
+ val boardRevision=remember(g){mutableIntStateOf(0)}
  val elapsed=remember(g){mutableIntStateOf(g.seconds)}
  var preview by remember(g){mutableStateOf(false)}
  var hint by remember(g){mutableIntStateOf(-1)}
@@ -71,7 +116,8 @@ import kotlinx.coroutines.*
  var guide by remember(g){mutableStateOf(flag("guide"))}
  var help by remember(g){mutableStateOf(false)}
  val solved=remember(g,rev){g.solved}
- val currentSave by rememberUpdatedState(save)
+ fun save()=persist(g.encode())
+ val currentSave by rememberUpdatedState(::save)
  DisposableEffect(g){onDispose{currentSave()}}
  LaunchedEffect(g,foreground,paused,solved){
     if(!foreground || paused || solved){save();return@LaunchedEffect}
@@ -94,9 +140,22 @@ import kotlinx.coroutines.*
     val controlLimit=maxHeight*.42f
     val gameBoard:@Composable (Modifier)->Unit={modifier->
         Box(modifier.background(navy),contentAlignment=Alignment.Center){
-            if(!paused)Board(g,image,rev,preview,guide,edge,selection,{selection=it},hint,t(g.mode.key)+" · "+t(g.mode.help),t.locale,Modifier.fillMaxSize().scale(fade)){commit->
-                rev++
-                if(commit){if(history.size>=40)history.removeFirst();history.addLast(previous);previous=g.encode();hint=-1;save();sound()}
+            if(!paused)Board(g,image,rev,boardRevision,preview,guide,edge,selection,{selection=it},hint,t(g.mode.key)+" · "+t(g.mode.help),t.locale,Modifier.fillMaxSize().scale(fade)){commit->
+                // Free movement changes the board and counter only. Refresh
+                // controls when a piece leaves the tray or Undo first appears.
+                val count=if(g.mode==Mode.CUT)g.pieces.count{it.group<0} else 0
+                if(g.mode!=Mode.CUT || count!=locked || history.isEmpty())rev++
+                else boardRevision.intValue++
+                locked=count
+                moves.intValue=g.moves
+                if(commit){
+                    if(history.size>=40)history.removeFirst()
+                    history.addLast(previous)
+                    previous=g.encode()
+                    hint=-1
+                    persist(previous)
+                    sound()
+                }
             } else Action(t("continue"),true){pause(false)}
         }
     }
@@ -106,10 +165,10 @@ import kotlinx.coroutines.*
                 Box(Modifier.weight(1f)){Heading(t(if(solved)"won" else g.mode.key))}
                 TextButton(onClick=exit){Text(t("home"))}
             }
-            if(!flag("relax"))MoveClock(t,g.moves,elapsed)
+            if(!flag("relax"))MoveClock(t,moves,elapsed)
             if(!solved && !paused && g.mode==Mode.CUT){
                 LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                    items(g.order.filter{g.pieces[it].group>=0 && (!edge || g.edges(it).contains(0))},key={it}){i->
+                    items(g.ids.filter{g.pieces[it].group>=0 && (!edge || g.edges(it).contains(0))},key={it}){i->
                         val part=remember(image,g,i){
                             val w=image.width/g.n
                             Bitmap.createBitmap(image,i%g.n*w,i/g.n*w,w,w).asImageBitmap()
@@ -129,7 +188,8 @@ import kotlinx.coroutines.*
                     Action(t("hint"),true){tip()}
                     if(g.mode!=Mode.FIND && g.mode!=Mode.PAIRS)Action(t("preview"),preview){look()}
                     if(history.isNotEmpty() && g.mode!=Mode.PAIRS)Action(t("undo")){
-                        g.restore(history.removeLast());previous=g.encode();selection=-1;hint=-1;rev++;save()
+                        g.restore(history.removeLast());previous=g.encode();selection=-1;hint=-1
+                        moves.intValue=g.moves;locked=g.pieces.count{it.group<0};rev++;persist(previous)
                     }
                     Action(t("help")){help=true}
                     if(g.mode==Mode.CUT){

@@ -102,7 +102,7 @@ class Game(val mode:Mode, val n:Int, val seed:Int, val rotation:Boolean=false) {
     }
     fun members(i:Int)=ids.filter{pieces[it].group==pieces[i].group}
     // A group's membership and travel limits stay fixed until drop.
-    inner class Drag internal constructor(private val group:List<Int>){
+    inner class Drag internal constructor(internal val group:List<Int>){
         private val left=-group.minOf{it%n}.toFloat()
         private val right=(n-1-group.maxOf{it%n}).toFloat()
         private val top=-group.minOf{it/n}.toFloat()

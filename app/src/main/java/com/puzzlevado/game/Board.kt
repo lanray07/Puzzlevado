@@ -83,7 +83,7 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
     image.prepareToDraw()
     CutAtlas(image,src,RectF(-margin,-margin,1000+margin,1000+margin))
 }
-@Composable fun Board(game:Game, bitmap:Bitmap,revision:Int,preview:Boolean,guide:Boolean,edges:Boolean,
+@Composable fun Board(game:Game, bitmap:Bitmap,revision:Int,boardRevision:IntState,preview:Boolean,guide:Boolean,edges:Boolean,
     selection:Int,onSelect:(Int)->Unit,hint:Int,accessible:String,locale:java.util.Locale,modifier:Modifier,changed:(Boolean)->Unit){
  val g=game
  val shapes=remember(g){g.ids.map{Shape(g,it)}}
@@ -103,8 +103,17 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
  // Only the layer transform observes movement between pickup and drop.
  var displacement by remember(g){mutableStateOf(Offset.Zero)}
  var drag by remember(g){mutableIntStateOf(-1)}
+ var group by remember(g){mutableStateOf(listOf(0))}
+ var layerBounds by remember(g){mutableStateOf(DragBounds(listOf(0),g.n))}
  val update by rememberUpdatedState(changed)
  val show:(Int)->Boolean={i-> !edges || i%g.n==0 || i%g.n==g.n-1 || i/g.n==0 || i/g.n==g.n-1 || g.pieces[i].group<0}
+ // An ordinary drag changes neither the set of actions nor their labels.
+ val positions=remember(g,locale){g.ids.map{i->
+    String.format(locale,"%d × %d",i/g.n+1,i%g.n+1)
+ }}
+ val cutTitles=remember(g,locale){if(g.mode==Mode.CUT)g.ids.map{i->
+    String.format(locale,"%d · %s",i+1,positions[i])
+ } else emptyList()}
  val control=Modifier.pointerInput(g,preview,edges,selection){
     if(preview)return@pointerInput
     awaitEachGesture {
@@ -140,7 +149,13 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
             if((e.position-down.position).getDistance()>viewConfiguration.touchSlop) moved=true
             if(moved && hit>=0){
                 val d=(e.position-last)/cell
-                if(gesture==null)gesture=g.beginDrag(hit)
+                if(gesture==null){
+                    gesture=g.beginDrag(hit)
+                    if(gesture!=null && group!=gesture.group){
+                        group=gesture.group
+                        layerBounds=DragBounds(group,g.n)
+                    }
+                }
                 gesture?.shift(d.x,d.y)
                 displacement=Offset(g.pieces[hit].x,g.pieces[hit].y)
                 drag=hit;last=e.position
@@ -173,13 +188,17 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
                 else -> i !in g.found
             }
         }.map{i->
-            val pos=String.format(locale,"%d × %d",i/g.n+1,i%g.n+1)
+            val pos=positions[i]
             val number=when(g.mode){
                 Mode.CUT -> if(selected<0)i+1 else null
                 Mode.PAIRS -> if(i==g.first || i==g.second)g.tiles[i]+1 else null
                 else -> g.tiles[i]+1
             }
-            val title=if(number!=null)String.format(locale,"%d · %s",number,pos) else pos
+            val title=when{
+                number==null -> pos
+                g.mode==Mode.CUT -> cutTitles[i]
+                else -> String.format(locale,"%d · %s",number,pos)
+            }
             CustomAccessibilityAction(title){
                 if(g.mode!=Mode.CUT){
                     val legal=g.tap(i);if(legal)update(true);legal
@@ -195,16 +214,15 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
         }
     }
  }){
-   // Keep stationary clip paths in one hardware layer only while dragging.
-   val moving=remember(g,drag,preview){if(drag>=0 && !preview && !g.solved)g.members(drag) else emptyList()}
-   val bounds=remember(g,moving){if(moving.isEmpty())null else DragBounds(moving,g.n)}
-   repeat(if(moving.isEmpty())1 else 2){layer->
+   // Keep a measured sprite between drags. Pickup and release invalidate
+   // drawing and layer properties without changing the composition tree.
+   repeat(if(g.mode==Mode.CUT && !preview && !g.solved)2 else 1){layer->
     val overlay=layer==1
     val base=Modifier.matchParentSize()
     val surface=when {
-        bounds==null -> base
         !overlay -> base
         else -> base.layout { child, constraints ->
+            val bounds=layerBounds
             val w=constraints.maxWidth
             val h=constraints.maxHeight
             val cell=zoom*min(w,h)/(g.n+.52f)
@@ -213,6 +231,7 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
             val sprite=child.measure(Constraints.fixed(width,height))
             layout(w,h){
                 sprite.placeWithLayer(0,0){
+                    alpha=if(drag<0)0f else 1f
                     val delta=displacement
                     translationX=w/2f+pan.x+(bounds.left+delta.x-g.n/2f)*cell
                     translationY=h/2f+pan.y+(bounds.top+delta.y-g.n/2f)*cell
@@ -224,11 +243,14 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
         }
     }
     Canvas(surface){
-    @Suppress("UNUSED_VARIABLE") val version=revision
+    @Suppress("UNUSED_VARIABLE") val version=revision+boardRevision.intValue
+    val moving=if(drag<0 || preview || g.solved)emptyList() else group
+    if(overlay && moving.isEmpty())return@Canvas
     val c=drawContext.canvas.nativeCanvas
     c.save()
     c.clipRect(0f,0f,size.width,size.height)
-    val step=if(overlay && bounds!=null){
+    val step=if(overlay){
+        val bounds=layerBounds
         val unit=min(size.width/bounds.width,size.height/bounds.height)
         c.translate(-bounds.left*unit,-bounds.top*unit)
         unit

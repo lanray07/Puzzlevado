@@ -111,7 +111,11 @@ class MainActivity:ComponentActivity(){
     activity.lifecycle.addObserver(observer)
     onDispose{activity.lifecycle.removeObserver(observer);voice.close();audio.close()}
  }
- val all by vm.games.collectAsState()
+ var page by rememberSaveable{mutableStateOf(if(flag("seen"))"home" else "welcome")}
+ var state by remember{mutableStateOf<Game?>(null)}
+ // A live board owns its state. Observing Room here during play would rebuild
+ // the entire screen after every committed move and every periodic save.
+ val all=if(page=="play" && state!=null)emptyList() else vm.games.collectAsState().value
  val photos by vm.photos.collectAsState()
  val player=pref("player","1")
  val mine=all.filter{it.player==player}
@@ -119,12 +123,10 @@ class MainActivity:ComponentActivity(){
  val library=photos.filter{it.player==player}
  val players=(pref("players","1").split("\n")+all.map{it.player}+photos.map{it.player}).distinct()
  val child=flag("child")
- var page by rememberSaveable{mutableStateOf(if(flag("seen"))"home" else "welcome")}
  var image by rememberSaveable{mutableStateOf("0")}
  var mode by rememberSaveable{mutableStateOf(Mode.CUT)}
  var n by rememberSaveable{mutableIntStateOf(3)}
  var session by rememberSaveable{mutableStateOf("")}
- var state by remember{mutableStateOf<Game?>(null)}
  var raw by remember{mutableStateOf<Bitmap?>(null)}
  var busy by remember{mutableStateOf(false)}
  var confirm by remember{mutableStateOf<(() -> Unit)?>(null)}
@@ -328,7 +330,7 @@ class MainActivity:ComponentActivity(){
             "play"->if(current!=null) Play(vm,t,current,image,foreground,paused,{paused=it},::flag,
                 {if(voiceActions.keys!=it.keys)voiceActions=it},if(child)null else {{mic=true}},{go("home")},
                 {start(Game(current.mode,current.n,kotlin.random.Random.nextInt(),current.rotation))},
-                {vm.save(Session(session,player,image,current.encode(),current.solved,System.currentTimeMillis()))},
+                {encoded->vm.save(Session(session,player,image,encoded,current.solved,System.currentTimeMillis()))},
                 {if(flag("sound"))audio.play(current.solved);if(current.solved)say("won")})
             "daily"->Page{
                 Hero(vm,dailyImage,date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),t(if(mine.any{it.id==dailyId && it.finished})"won" else "today")){daily()}
