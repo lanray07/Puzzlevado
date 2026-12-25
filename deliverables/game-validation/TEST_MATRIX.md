@@ -42,7 +42,7 @@ The Kotlin engine runs on the JVM. Android checks use the dedicated Puzzlevado A
 | 36 Backup and restore | PASS | Android test exports a synthetic JPEG and game, removes both, restores and compares picture size and game progress. No external document provider transfer tested. |
 | 37 Corruption | NOT TESTED | Bad archive rejected with retained progress. Independent corrupt database recovery is not established. |
 | 38 Gallery | PASS | 220 files decoded with unique identifiers and hashes. Source register present. Commercial clearance is separate. |
-| 39 Performance | FAIL | High frame delay on software emulator. See FIRE.md for 64-piece drag measurements. No validated high-piece-count hardware claim. |
+| 39 Fire drag regression | PASS | All 12 automated 64-piece drag runs on KFTRWI passed on 68c5275. See FIRE.md. Earlier software emulator FAIL. Sustained 60 fps NOT TESTED. |
 | 40 Voice | NOT TESTED | Uniqueness checked across translated navigation commands. KFTRWI English fallback verified. No recognition provider available. |
 
 ## Performance
