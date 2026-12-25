@@ -2,6 +2,8 @@
 
 The test device reported model KFTRWI, Fire OS property 7.0, Android API 28, 2,863,440 kB total memory and a 1920 × 1200 landscape display at 240 dpi. USB debugging was already available. Measurements below use CI debug builds. Amazon App Tester was absent.
 
+See [presentation timing](CADENCE.md) for the subsequent pickup, release and sustained movement measurements.
+
 ## Follow-up on 68c5275
 
 **PASS** for the 30% development threshold on the same KFTRWI. This is an automated debug-build test on one tablet. Consumer release performance and sustained 60 fps are **NOT TESTED**. An earlier version failed after restarting with 56 locked pieces. That led to a second cache for the locked artwork.
