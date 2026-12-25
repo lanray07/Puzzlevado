@@ -1,26 +1,28 @@
 # Android build evidence
 
-The standard debug and unsigned release APKs come from [GitHub Actions run 51835889594](https://github.com/lanray07/Puzzlevado/actions/runs/51835889594) at [e9ed052](https://github.com/lanray07/Puzzlevado/commit/e9ed052acbbb64b4828ac974a6417621127cc650). The Linux runner used JDK 17 and the committed Gradle wrapper. Build command follows.
+The standard debug and unsigned release APKs come from [GitHub Actions run 51840391015](https://github.com/lanray07/Puzzlevado/actions/runs/51840391015) at [3f0d8c4](https://github.com/lanray07/Puzzlevado/commit/3f0d8c40b7323f1bf2fae5e34a342b2b01540626). The Linux runner used JDK 17 and the committed Gradle wrapper. Build command follows.
 
 ```sh
 bash gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease
 ```
 
-**PASS** for CI build and 12 JVM tests. On an earlier revision the working directory completed the four tasks with Gradle 8.13 in offline mode after clearing a stale incremental resource index. The initial development runs include an overlapping KSP output conflict, Kotlin compilation failures and an incremental resource error. Local logs are in deliverables/android/build-logs. The successful local rerun is recheck.log. The packaged artifacts use the clean CI checkout so their contents can be tied to a commit. The Amazon SDK reported D8 stack map warnings during packaging. Confirm SDK compatibility on Fire hardware.
+**PASS** for CI build and 15 JVM tests. On an earlier revision the working directory completed the four tasks with Gradle 8.13 in offline mode after clearing a stale incremental resource index. The initial development runs include an overlapping KSP output conflict, Kotlin compilation failures and an incremental resource error. Local logs are in deliverables/android/build-logs. The successful local rerun is recheck.log. The packaged artifacts use the clean CI checkout so their contents can be tied to a commit. The Amazon SDK reported D8 stack map warnings during packaging. Confirm SDK compatibility on Fire hardware.
 
 | Variant | Local bundle path | SHA-256 |
 |---|---|---|
-| Debug | android/debug/app-debug.apk | b90c64fa3a42dafe46119d3a6e0e8fce74e387008beac585491dc26c4487a2b4 |
-| Release | android/release/app-release-unsigned.apk | 8a0bc77c3f669f09a1a1830b54569ac52c585d4d49f76c4e75a670498f0402c3 |
+| Debug | android/debug/app-debug.apk | ccb43cf6081b0b086a1b7c1a527b4cbd80b6e2a6908540609dcd9775ceb9b61a |
+| Release | android/release/app-release-unsigned.apk | e585cfbc0417763704971279fdfcc8832efa01b95e7648ae8819fba245e0bb16 |
 
-The separate local test APK at android/fire-qa/puzzlevado-qa.apk was built offline with -PfireQa on e9ed052. Its package ID is com.puzzlevado.game.qa and its SHA-256 is 53d33e9d2d809e66904c4e4c45ba158f2d6cb0d8266d38c0f18f1ccdf747801b. This is the binary used for the final Fire checks.
+The separate local test APK at android/fire-qa/puzzlevado-qa.apk was built offline with -PfireQa on e9ed052. Its package ID is com.puzzlevado.game.qa and its SHA-256 is 53d33e9d2d809e66904c4e4c45ba158f2d6cb0d8266d38c0f18f1ccdf747801b. That debug binary was used for the earlier cadence checks.
+
+The [release restart checks](../game-validation/RESTARTS.md) use the locally built android/fire-release-qa/puzzlevado-release-qa.apk from 3f0d8c4. Its SHA-256 is 08ad6c0889db4920c0d9edb2b48023a2dfc489a30398c51cef0a1860c6b33381.
 
 **PASS** for ZIP integrity, alignment, manifest inspection and all 22 language files and 220 gallery entries against the source register for both files. Debug signature verified using APK Signature Scheme v2. **BLOCKED** for production signing. The release artifact cannot be installed as supplied. Debug builds from different CI jobs may use different development keys. Use a disposable Android emulator to avoid losing local saves.
 
 **PASS** for two instrumented tests on the API 36 emulator on fb19886. The earlier run took 152.184 seconds. See tablet-review.log and review-artifacts.log locally. Earlier development logs include a photo decoding failure caused by an uninitialised sample factor. The earlier test verifies the correction.
 
-See [Fire test results](../game-validation/FIRE.md) for the physical device checks. The instrumentation suite was not rerun on e9ed052.
+See [Fire test results](../game-validation/FIRE.md) for the physical device checks. The instrumentation suite was not rerun on 3f0d8c4.
 
-**PASS** for 198 earlier app-only captures, nine screens per configuration at 1280 × 800. Each locale includes the requested eight views plus Mystery Reveal. Companion headlines are in the store metadata and audit.csv. The UK English home and album views were recaptured after asynchronous image loading. Automated checks verify dimensions and readable image data. Regional variants sometimes have identical wording. Independent proofreading, device suitability and final listing approvals are **NOT TESTED**.
+**PASS** for 198 earlier app-only captures, nine screens per configuration at 1280 Ã— 800. Each locale includes the requested eight views plus Mystery Reveal. Companion headlines are in the store metadata and audit.csv. The UK English home and album views were recaptured after asynchronous image loading. Automated checks verify dimensions and readable image data. Regional variants sometimes have identical wording. Independent proofreading, device suitability and final listing approvals are **NOT TESTED**.
 
 The local bundle includes build evidence and Android tablet screenshots. Those binaries and generated screenshots are excluded from Git. Use tools/package.ps1 with the extracted CI outputs/apk folder or a local build to recreate the APK bundle. The profile name in QA is a test label. No real family photographs were used.
