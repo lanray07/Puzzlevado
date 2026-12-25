@@ -2,6 +2,9 @@ package com.puzzlevado.game
 
 import android.graphics.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -103,7 +106,7 @@ private class Shape(g:Game,i:Int){
         }
     }
  }
- Canvas(modifier.then(control).semantics{
+ Box(modifier.then(control).semantics{
     contentDescription=accessible
     if(!preview && !g.solved){
         customActions=g.ids.filter{i->
@@ -135,7 +138,16 @@ private class Shape(g:Game,i:Int){
         }
     }
  }){
-    @Suppress("UNUSED_VARIABLE") val version=revision+sample
+   // Keep stationary clip paths in one hardware layer only while dragging.
+   val moving=remember(g,drag){if(drag>=0)g.members(drag) else emptyList()}
+   repeat(if(moving.isEmpty())1 else 2){layer->
+    val overlay=layer==1
+    val base=Modifier.matchParentSize()
+    val surface=if(!overlay && moving.isNotEmpty())base.graphicsLayer(
+        compositingStrategy=CompositingStrategy.Offscreen
+    ) else base
+    Canvas(surface){
+    @Suppress("UNUSED_VARIABLE") val version=if(overlay)sample else revision
     val c=drawContext.canvas.nativeCanvas
     val step=(if(preview || g.solved)1f else zoom)*size.minDimension/(g.n+.52f)
     c.save();c.clipRect(0f,0f,size.width,size.height);if(!preview && !g.solved)c.translate(pan.x,pan.y);c.translate((size.width-step*g.n)/2,(size.height-step*g.n)/2)
@@ -144,11 +156,15 @@ private class Shape(g:Game,i:Int){
     val board=RectF(0f,0f,side,side)
     val p=paint
     p.style=Paint.Style.FILL;p.color=0xff112939.toInt()
-    c.drawRoundRect(board,36f,36f,p)
+    if(!overlay)c.drawRoundRect(board,36f,36f,p)
     if(preview || g.solved)c.drawBitmap(bitmap,null,board,p)
     else {
-        if(guide && g.mode==Mode.CUT){p.alpha=80;c.drawBitmap(bitmap,null,board,p);p.alpha=255}
-        val order=if(g.mode==Mode.CUT)g.order.sortedBy{if(g.pieces[it].group<0)0 else 1} else g.ids
+        if(!overlay && guide && g.mode==Mode.CUT){p.alpha=80;c.drawBitmap(bitmap,null,board,p);p.alpha=255}
+        val order=when{
+            overlay -> moving
+            g.mode==Mode.CUT -> g.order.filterNot{it in moving}.sortedBy{if(g.pieces[it].group<0)0 else 1}
+            else -> g.ids
+        }
         for(i in order){
             val x=i%g.n;val y=i/g.n
             val piece=g.pieces[i]
@@ -201,12 +217,14 @@ private class Shape(g:Game,i:Int){
             if(cut)c.drawPath(shapes[i].path,p) else if(active)c.drawRoundRect(box,65f,65f,p)
             c.restore()
         }
-        if(g.mode==Mode.CUT && hint>=0){
+        if(!overlay && g.mode==Mode.CUT && hint>=0){
             val l=hint%g.n*1000f;val t=hint/g.n*1000f
             p.color=Color.YELLOW;p.style=Paint.Style.STROKE;p.strokeWidth=30f
             c.drawRect(l,t,l+1000,t+1000,p)
         }
     }
     c.restore()
+    }
+   }
  }
 }
