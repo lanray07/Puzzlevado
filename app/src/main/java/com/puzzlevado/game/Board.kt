@@ -4,15 +4,20 @@ import android.graphics.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.semantics.*
 import kotlin.math.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 
 private class Shape(g:Game,i:Int){
  val path=Path()
@@ -38,17 +43,59 @@ private class Shape(g:Game,i:Int){
     path.close();region.setPath(path,Region(-250,-250,1250,1250))
  }
 }
+// One bounded texture for the board, including tabs and antialiased outlines.
+// The live vector path remains available during preparation and when zoomed.
+private class CutAtlas(val image:Bitmap,val sources:List<Rect>,val dest:RectF)
+
+private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>)=withContext(Dispatchers.Default){
+    val tile=1024/g.n
+    val pad=ceil(tile*.26f).toInt()
+    val stride=tile+2*pad
+    val image=Bitmap.createBitmap(stride*g.n,stride*g.n,Bitmap.Config.ARGB_8888)
+    val canvas=android.graphics.Canvas(image)
+    val fill=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    val shader=BitmapShader(source,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP)
+    fill.shader=shader
+    val border=Paint(Paint.ANTI_ALIAS_FLAG).apply{
+        color=Color.WHITE;style=Paint.Style.STROKE;strokeWidth=13f
+    }
+    val src=g.ids.map{i->
+        ensureActive()
+        val x=i%g.n
+        val y=i/g.n
+        val l=x*stride
+        val t=y*stride
+        shader.setLocalMatrix(Matrix().apply{
+            setScale(1000f*g.n/source.width,1000f*g.n/source.height)
+            postTranslate(-1000f*x,-1000f*y)
+        })
+        canvas.save()
+        canvas.translate((l+pad).toFloat(),(t+pad).toFloat())
+        canvas.scale(tile/1000f,tile/1000f)
+        canvas.drawPath(shapes[i].path,fill)
+        canvas.drawPath(shapes[i].path,border)
+        canvas.restore()
+        Rect(l,t,l+stride,t+stride)
+    }
+    val margin=1000f*pad/tile
+    image.prepareToDraw()
+    CutAtlas(image,src,RectF(-margin,-margin,1000+margin,1000+margin))
+}
 @Composable fun Board(game:Game, bitmap:Bitmap,revision:Int,preview:Boolean,guide:Boolean,edges:Boolean,
     selection:Int,onSelect:(Int)->Unit,hint:Int,accessible:String,locale:java.util.Locale,modifier:Modifier,changed:(Boolean)->Unit){
  val g=game
  val shapes=remember(g){g.ids.map{Shape(g,it)}}
+ var atlas by remember(g,bitmap){mutableStateOf<CutAtlas?>(null)}
+ LaunchedEffect(g,bitmap){
+    if(g.mode==Mode.CUT && g.n>=5)atlas=bakeCuts(g,bitmap,shapes)
+ }
  val paint=remember{Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)}
  var selected by remember(g,selection){mutableIntStateOf(selection)}
  val choose by rememberUpdatedState(onSelect)
  var zoom by remember(g){mutableFloatStateOf(1f)}
  var pan by remember(g){mutableStateOf(Offset.Zero)}
- // Pointer samples invalidate drawing only. Refresh controls and persist on drop.
- var sample by remember(g){mutableIntStateOf(0)}
+ // Only the layer transform observes movement between pickup and drop.
+ var displacement by remember(g){mutableStateOf(Offset.Zero)}
  var drag by remember(g){mutableIntStateOf(-1)}
  val update by rememberUpdatedState(changed)
  val show:(Int)->Boolean={i-> !edges || i%g.n==0 || i%g.n==g.n-1 || i/g.n==0 || i/g.n==g.n-1 || g.pieces[i].group<0}
@@ -89,7 +136,8 @@ private class Shape(g:Game,i:Int){
                 val d=(e.position-last)/cell
                 if(gesture==null)gesture=g.beginDrag(hit)
                 gesture?.shift(d.x,d.y)
-                drag=hit;sample++;last=e.position
+                displacement=Offset(g.pieces[hit].x,g.pieces[hit].y)
+                drag=hit;last=e.position
             }
             e.consume()
         }
@@ -109,7 +157,7 @@ private class Shape(g:Game,i:Int){
         }
     }
  }
- Box(modifier.then(control).semantics{
+ Box(modifier.clipToBounds().then(control).semantics{
     contentDescription=accessible
     if(!preview && !g.solved){
         customActions=g.ids.filter{i->
@@ -142,18 +190,48 @@ private class Shape(g:Game,i:Int){
     }
  }){
    // Keep stationary clip paths in one hardware layer only while dragging.
-   val moving=remember(g,drag){if(drag>=0)g.members(drag) else emptyList()}
+   val moving=remember(g,drag,preview){if(drag>=0 && !preview && !g.solved)g.members(drag) else emptyList()}
+   val bounds=remember(g,moving){if(moving.isEmpty())null else DragBounds(moving,g.n)}
    repeat(if(moving.isEmpty())1 else 2){layer->
     val overlay=layer==1
     val base=Modifier.matchParentSize()
-    val surface=if(!overlay && moving.isNotEmpty())base.graphicsLayer(
-        compositingStrategy=CompositingStrategy.Offscreen
-    ) else base
+    val surface=when {
+        bounds==null -> base
+        !overlay -> base
+        else -> base.layout { child, constraints ->
+            val w=constraints.maxWidth
+            val h=constraints.maxHeight
+            val cell=zoom*min(w,h)/(g.n+.52f)
+            val width=ceil(cell*bounds.width).toInt()
+            val height=ceil(cell*bounds.height).toInt()
+            val sprite=child.measure(Constraints.fixed(width,height))
+            layout(w,h){
+                sprite.placeWithLayer(0,0){
+                    val delta=displacement
+                    translationX=w/2f+pan.x+(bounds.left+delta.x-g.n/2f)*cell
+                    translationY=h/2f+pan.y+(bounds.top+delta.y-g.n/2f)*cell
+                    // Avoid allocating an oversized texture for a zoomed group.
+                    if(width.toLong()*height <= w.toLong()*h && max(width,height)<=2048)
+                        compositingStrategy=CompositingStrategy.Offscreen
+                }
+            }
+        }
+    }
     Canvas(surface){
-    @Suppress("UNUSED_VARIABLE") val version=if(overlay)sample else revision
+    @Suppress("UNUSED_VARIABLE") val version=revision
     val c=drawContext.canvas.nativeCanvas
-    val step=(if(preview || g.solved)1f else zoom)*size.minDimension/(g.n+.52f)
-    c.save();c.clipRect(0f,0f,size.width,size.height);if(!preview && !g.solved)c.translate(pan.x,pan.y);c.translate((size.width-step*g.n)/2,(size.height-step*g.n)/2)
+    c.save()
+    c.clipRect(0f,0f,size.width,size.height)
+    val step=if(overlay && bounds!=null){
+        val unit=min(size.width/bounds.width,size.height/bounds.height)
+        c.translate(-bounds.left*unit,-bounds.top*unit)
+        unit
+    }else{
+        val unit=(if(preview || g.solved)1f else zoom)*size.minDimension/(g.n+.52f)
+        if(!preview && !g.solved)c.translate(pan.x,pan.y)
+        c.translate((size.width-unit*g.n)/2,(size.height-unit*g.n)/2)
+        unit
+    }
     c.scale(step/1000f,step/1000f)
     val side=g.n*1000f
     val board=RectF(0f,0f,side,side)
@@ -168,6 +246,7 @@ private class Shape(g:Game,i:Int){
             g.mode==Mode.CUT -> g.order.filterNot{it in moving}.sortedBy{if(g.pieces[it].group<0)0 else 1}
             else -> g.ids
         }
+        val texture=if(zoom==1f)atlas else null
         for(i in order){
             val x=i%g.n;val y=i/g.n
             val piece=g.pieces[i]
@@ -176,7 +255,7 @@ private class Shape(g:Game,i:Int){
             c.save()
             c.translate(x*1000f,y*1000f)
             if(cut){
-                c.translate(piece.x*1000,piece.y*1000)
+                if(!overlay)c.translate(piece.x*1000,piece.y*1000)
                 c.rotate(90f*piece.turns,500f,500f)
             }
             val tile=g.tiles[i]
@@ -193,7 +272,11 @@ private class Shape(g:Game,i:Int){
                 p.color=Color.WHITE
                 c.drawText(String.format(locale,"%d",value),500f,500f-(p.ascent()+p.descent())/2,p)
             }
-            if(face>=0){
+            val cached=texture!=null && piece.group>=0
+            if(cached){
+                p.alpha=255
+                c.drawBitmap(texture.image,texture.sources[i],texture.dest,p)
+            }else if(face>=0){
                 p.alpha=255
                 c.save()
                 if(cut)c.clipPath(shapes[i].path) else c.clipRect(box)
@@ -217,7 +300,9 @@ private class Shape(g:Game,i:Int){
             p.style=Paint.Style.STROKE
             p.color=if(active)0xffffcd54.toInt() else if(cut && piece.group>=0)Color.WHITE else 0x559ac9c5
             p.strokeWidth=if(active)48f else 13f
-            if(cut)c.drawPath(shapes[i].path,p) else if(active)c.drawRoundRect(box,65f,65f,p)
+            if(cut){
+                if(active || !cached)c.drawPath(shapes[i].path,p)
+            } else if(active)c.drawRoundRect(box,65f,65f,p)
             c.restore()
         }
         if(!overlay && g.mode==Mode.CUT && hint>=0){

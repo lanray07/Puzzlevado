@@ -8,6 +8,13 @@ enum class Mode(val key:String,val help:String) {
 }
 
 data class Piece(var x:Float,var y:Float,var group:Int,var turns:Int)
+// Cell coordinates include room for tabs and the active outline on every edge.
+internal class DragBounds(group:List<Int>, n:Int){
+    val left=group.minOf{it%n}-.26f
+    val top=group.minOf{it/n}-.26f
+    val width=group.maxOf{it%n}+1.26f-left
+    val height=group.maxOf{it/n}+1.26f-top
+}
 class Game(val mode:Mode, val n:Int, val seed:Int, val rotation:Boolean=false) {
     init { require(n in 2..20 && (mode!=Mode.PAIRS || n%2==0)) }
     val count=n*n

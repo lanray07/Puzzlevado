@@ -48,6 +48,12 @@ import kotlinx.coroutines.*
  }
 }
 
+// Only this text observes clock ticks. Rebuilding the tray and the board once
+// per second during a drag causes visible stalls on older Fire tablets.
+@Composable private fun MoveClock(t:Words,moves:Int,seconds:IntState){
+    Text(t("moves")+" "+t.num(moves)+"    "+clockText(seconds.intValue,t.locale))
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun Play(vm:Model,t:Words,g:Game,id:String,foreground:Boolean,paused:Boolean,pause:(Boolean)->Unit,
  flag:(String)->Boolean,commands:(Map<String,()->Unit>)->Unit,mic:(()->Unit)?,exit:()->Unit,replay:()->Unit,save:()->Unit,sound:()->Unit){
@@ -58,6 +64,7 @@ import kotlinx.coroutines.*
  var previous by remember(g){mutableStateOf(g.encode())}
  var selection by remember(g){mutableIntStateOf(-1)}
  var rev by remember(g){mutableIntStateOf(0)}
+ val elapsed=remember(g){mutableIntStateOf(g.seconds)}
  var preview by remember(g){mutableStateOf(false)}
  var hint by remember(g){mutableIntStateOf(-1)}
  var edge by remember(g){mutableStateOf(false)}
@@ -68,7 +75,12 @@ import kotlinx.coroutines.*
  DisposableEffect(g){onDispose{currentSave()}}
  LaunchedEffect(g,foreground,paused,solved){
     if(!foreground || paused || solved){save();return@LaunchedEffect}
-    while(true){delay(1000);g.seconds++;rev++;if(g.seconds%5==0)save()}
+    while(true){
+        delay(1000)
+        g.seconds++
+        elapsed.intValue=g.seconds
+        if(g.seconds%5==0)currentSave()
+    }
  }
  LaunchedEffect(g,g.second){
     if(g.second>=0){delay(1000);g.conceal();rev++;save()}
@@ -94,7 +106,7 @@ import kotlinx.coroutines.*
                 Box(Modifier.weight(1f)){Heading(t(if(solved)"won" else g.mode.key))}
                 TextButton(onClick=exit){Text(t("home"))}
             }
-            if(!flag("relax"))Text(t("moves")+" "+t.num(g.moves)+"    "+clockText(g.seconds,t.locale))
+            if(!flag("relax"))MoveClock(t,g.moves,elapsed)
             if(!solved && !paused && g.mode==Mode.CUT){
                 LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
                     items(g.order.filter{g.pieces[it].group>=0 && (!edge || g.edges(it).contains(0))},key={it}){i->

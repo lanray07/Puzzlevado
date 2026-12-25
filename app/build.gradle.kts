@@ -16,6 +16,9 @@ android {
   testInstrumentationRunner="androidx.test.runner.AndroidJUnitRunner"
  }
  buildFeatures { compose=true; buildConfig=true }
+ if (providers.gradleProperty("fireQa").isPresent) {
+  buildTypes.getByName("debug").applicationIdSuffix = ".qa"
+ }
  compileOptions { sourceCompatibility=JavaVersion.VERSION_17; targetCompatibility=JavaVersion.VERSION_17 }
 }
 kotlin { jvmToolchain(17) }

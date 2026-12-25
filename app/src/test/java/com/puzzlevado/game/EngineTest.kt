@@ -3,6 +3,16 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class EngineTest {
+ @Test fun dragLayerCoversOnlyTheGroupAndItsTabs(){
+    val single=DragBounds(listOf(63),8)
+    assertEquals(1.52f,single.width,.001f)
+    assertEquals(1.52f,single.height,.001f)
+    val group=DragBounds(listOf(10,11,18,26),8)
+    assertEquals(1.74f,group.left,.001f)
+    assertEquals(.74f,group.top,.001f)
+    assertEquals(2.52f,group.width,.001f)
+    assertEquals(3.52f,group.height,.001f)
+ }
  @Test fun continuousGroupDrag(){
     val g=Game(Mode.CUT,8,42)
     g.pieces[1].group=0
