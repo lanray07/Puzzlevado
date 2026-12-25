@@ -2,6 +2,34 @@
 
 Tested on Amazon KFTRWI, Fire OS 7, API 28, 1920 × 1200 landscape, 59.93 Hz. The release build type was installed side by side under com.puzzlevado.game.releaseqa. The test-only Gradle property changes the ID, label and signing key. Android reported no DEBUGGABLE flag. The locally signed APK passed v2 signature and alignment checks. Its SHA-256 matched the installed package. This build is for testing only. The standard release remains unsigned.
 
+## Immediately after installation on 4aa4fb1
+
+[Short-drag samples](install-short.csv) cover five APK reinstalls per build with the same saved 64-piece lighthouse board. Each install preserved app data and was verified by SHA-256. Each launch resumed the game and moved the topmost sky pair out and back. The first swipe is the first board gesture after installation. Pickup and release are the slowest app frames in the respective phases, in milliseconds. The budget is 16.69 ms. Missed display refreshes are measured during active motion across both swipes per install. See [methodology](CADENCE.md).
+
+| Build | Median pickup | Worst pickup | In budget | Median drop | Worst drop | In budget | Missed refreshes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ab8a67a baseline | 44.54 | 46.61 | 0/5 | 14.57 | 30.01 | 3/5 | 1 |
+| Restored sprite and direct drawing | 14.02 | 16.52 | 5/5 | 14.59 | 19.42 | 3/5 | 4 |
+| Final build | 13.12 | 13.41 | 5/5 | 12.79 | 13.41 | 5/5 | 0 |
+
+The board prepares the topmost movable group if doing so preserves the saved drawing order. Up to four pieces can draw directly from the atlas. The final build also avoids reordering an already raised group, scans adjacent cells without building neighbour lists, and changes the Undo control's opacity without an extra buffer.
+
+The short series in CSV order are installBase, install1 and install2. Two additional trials (installOther and installOther2) used a different starting piece at (315, 520) and dragged it to (390, 595) and back. On the final build that first pickup reached 32.94 ms and the drop reached 16.9 ms. One trial per build cannot establish a typical time. Lifting another piece can still require measuring the sprite and redrawing the stationary layer.
+
+[Six sustained swipes](install-long.csv) across three more APK reinstalls yielded 59.88 to 59.98 FPS over ten-second sampling windows. Across 3,588 presentation intervals the display missed one refresh. Maximum gap was 33.31 ms. These windows exclude pickup and drop. Small sequential trials on one device cannot establish a guaranteed frame rate.
+
+### Clean install
+
+A separate [first-ever gesture](install-clean.csv) used the same release code and QA signing with only the application ID suffix overridden to .freshqa in a local Gradle init script. The package was absent before installation and the installed hash matched 6378e601318e76a39938f49b8b572a2e8f67843dab70f565c3de13c40bf20ec7. After onboarding, the test selected an 8 by 8 lighthouse puzzle with rotation off, waited one second after Play, and dragged from (570, 520) to (710, 700). Pickup reached 15.92 ms, movement 14.23 ms and release 12.91 ms. There were no skipped refreshes. The board showed one move. Undo restored the piece and disabled itself. This is a single trial on a randomly shuffled board. The temporary package was removed after the test.
+
+### Repeat the saved-game trials
+
+To repeat, prepare the joined pair as described below and move it last. Append the following option to each benchmark command to reinstall the test build before each pair. The tool requires Android build-tools 35.0.0 and checks the package name before installing.
+
+~~~sh
+--reinstall app/build/outputs/apk/release/app-release.apk
+~~~
+
 ## First drop on ab8a67a
 
 The [follow-up runs](first-drop.csv) use the same lighthouse puzzle with two unlocked sky pieces joined at the starting point. Use the new 3f0d8c4 baseline for this comparison. Each row covers five process restarts followed by one outward and one return swipe each. First-swipe times are in milliseconds. Layout and draw columns show medians for those stages of the slowest release frame in each run. The budget is 16.69 ms.
