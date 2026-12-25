@@ -103,6 +103,9 @@ class Game(val mode:Mode, val n:Int, val seed:Int, val rotation:Boolean=false) {
             if(i>=count-n) 0 else sign(2*i),if(i%n==0) 0 else -sign(2*i-1))
     }
     fun members(i:Int)=ids.filter{pieces[it].group==pieces[i].group}
+    internal fun trayIds(edgesOnly:Boolean)=ids.filter{
+        pieces[it].group>=0 && (!edgesOnly || edges(it).contains(0))
+    }
     // A group's membership and travel limits stay fixed until drop.
     inner class Drag internal constructor(internal val group:List<Int>){
         private val left=-group.minOf{it%n}.toFloat()

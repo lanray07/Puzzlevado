@@ -120,6 +120,11 @@ import kotlinx.coroutines.*
  var preview by remember(g){mutableStateOf(false)}
  var hint by remember(g){mutableIntStateOf(-1)}
  var edge by remember(g){mutableStateOf(false)}
+ // Piece.group is mutable engine state. Supply LazyRow with a new list on
+ // lock or undo instead of filtering inside its cached item provider.
+ val tray=remember(g,locked,edge){
+    if(g.mode==Mode.CUT)g.trayIds(edge) else emptyList()
+ }
  var guide by remember(g){mutableStateOf(flag("guide"))}
  var help by remember(g){mutableStateOf(false)}
  val solved=remember(g,rev){g.solved}
@@ -176,7 +181,7 @@ import kotlinx.coroutines.*
             if(!flag("relax"))MoveClock(t,moves,elapsed)
             if(!solved && !paused && g.mode==Mode.CUT){
                 LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                    items(g.ids.filter{g.pieces[it].group>=0 && (!edge || g.edges(it).contains(0))},key={it}){i->
+                    items(tray,key={it}){i->
                         val part=remember(image,g,i){
                             val w=image.width/g.n
                             Bitmap.createBitmap(image,i%g.n*w,i/g.n*w,w,w).asImageBitmap()

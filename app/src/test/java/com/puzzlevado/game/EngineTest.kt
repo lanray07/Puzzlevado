@@ -3,6 +3,19 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class EngineTest {
+ @Test fun trayTracksGroupLockAndUndo(){
+    val game=Game(Mode.CUT,8,17)
+    game.pieces[1].group=0
+    val before=game.encode()
+    assertEquals(28,game.trayIds(true).size)
+    game.move(0,-20f,-20f)
+    game.drop(0)
+    assertEquals((2..63).toList(),game.trayIds(false))
+    assertEquals(26,game.trayIds(true).size)
+    game.restore(before)
+    assertEquals(game.ids,game.trayIds(false))
+    assertEquals(28,game.trayIds(true).size)
+ }
  @Test fun snapshotsStayCompatibleWithExistingSaves(){
     for(mode in Mode.entries){
         val g=Game(mode,8,-1742)
