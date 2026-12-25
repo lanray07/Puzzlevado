@@ -11,6 +11,8 @@ java tools/TabletScreens.java
 python tools/amazon_drafts.py
 ~~~
 
+Set PUZZLEVADO_SUPPORT_EMAIL and PUZZLEVADO_PRIVACY_URL to approved public values before generating the drafts. Missing values leave their fields blank.
+
 Open `deliverables/store-assets/amazon/index.html` to review the listing fields. Each locale has its own listing text and nine ordered PNG files. The ZIP includes the worksheet, review page, screenshots and icons. Extract it before using the review page. The exporter checks the 1280 by 800 capture size and the navigation area before exporting the 1280 by 720 app viewport. It compares every output pixel with the decoded source. No new UI or slogans are overlaid. These are earlier emulator captures, not the performance test recording.
 
 ## Outstanding fields

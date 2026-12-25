@@ -2,6 +2,25 @@
 
 Tested on Amazon KFTRWI, Fire OS 7, API 28, 1920 × 1200 landscape, 59.93 Hz. The release build type was installed side by side under com.puzzlevado.game.releaseqa. The test-only Gradle property changes the ID, label and signing key. Android reported no DEBUGGABLE flag. The locally signed APK passed v2 signature and alignment checks. Its SHA-256 matched the installed package. This build is for testing only. The standard release remains unsigned.
 
+## Switching pieces after installation on d83cadd
+
+[Short samples](alternating-short.csv) alternate the first pickup between a loose piece and a joined pair on six successive APK reinstalls per build. Each reinstall keeps the saved 64-piece board. Move the sky pair last before the series. Each first swipe starts on a different piece from the one last moved. Return swipes restore the approximate starting locations. Android input sampling causes some drift. The earlier 32.94 ms observation was one trial. The baseline below uses six new trials.
+
+| Version | Median pickup (ms) | Worst pickup (ms) | Pickups within 16.69 ms | Median pickup draw (ms) | Median drop (ms) | Worst drop (ms) | Missed refreshes during 12 swipes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 4aa4fb1 | 18.80 | 26.22 | 0/6 | 6.64 | 14.84 | 21.39 | 0 |
+| Shared layer dimensions | 15.91 | 28.00 | 3/6 | 2.97 | 14.56 | 22.44 | 0 |
+| d83cadd | 17.05 | 22.46 | 3/6 | 3.29 | 12.43 | 22.64 | 0 |
+
+The intermediate build reused layer dimensions across compact groups and read atlas and selection state once per display list. The final build also separates size changes from position changes and calculates the group and its bounds on pointer down. Preparing a drag leaves the stacking order unchanged. A tap on the Fire tablet selected the piece without increasing the move count. Multi-touch was not retested. On the final short series, installation ran out of space after trial three. Testing resumed at trial four with the same verified APK and saved board. The slowest first drop had 11.88 ms of delay before input processing. These sequential tests cannot isolate system load or guarantee a frame deadline.
+
+[Six sustained swipes](alternating-motion.csv) across three further reinstalls each measured 59.98 FPS in ten-second windows. There were no missed refreshes across 3,588 intervals. The maximum gap was 18.64 ms. This measures active presentation cadence separately from the first four input frames and the drop. The first pickup still sometimes exceeds the budget.
+
+~~~sh
+python tools/fire_cadence.py SERIAL alternating.csv --release-qa --alternate --restarts 6 --pairs 1 --reinstall app/build/outputs/apk/release/app-release.apk
+python tools/fire_cadence.py SERIAL sustained.csv --release-qa --alternate --restarts 3 --pairs 1 --sustained --reinstall app/build/outputs/apk/release/app-release.apk
+~~~
+
 ## Immediately after installation on 4aa4fb1
 
 [Short-drag samples](install-short.csv) cover five APK reinstalls per build with the same saved 64-piece lighthouse board. Each install preserved app data and was verified by SHA-256. Each launch resumed the game and moved the topmost sky pair out and back. The first swipe is the first board gesture after installation. Pickup and release are the slowest app frames in the respective phases, in milliseconds. The budget is 16.69 ms. Missed display refreshes are measured during active motion across both swipes per install. See [methodology](CADENCE.md).

@@ -5,6 +5,7 @@ from zipfile import ZipFile
 from PIL import Image
 import csv
 import json
+import os
 import shutil
 
 root = Path("deliverables/store-assets")
@@ -34,7 +35,8 @@ for file in sorted((root / "metadata").glob("*.json")):
     assert 3 <= len(features) <= 5 and len(item["short"].encode()) <= 2000
     assert len(item["description"]) <= 4000
     rows.append([locale, item["title"], item["category"], item["short"], item["description"],
-                 "\n".join(features), item["keywords"], "", ""])
+                 "\n".join(features), item["keywords"], os.getenv("PUZZLEVADO_SUPPORT_EMAIL", ""),
+                 os.getenv("PUZZLEVADO_PRIVACY_URL", "")])
     with (folder / "listing.txt").open("w", encoding="utf8") as f:
         for label, value in zip(fields, rows[-1]):
             f.write(f"{label}\n{value}\n\n")
