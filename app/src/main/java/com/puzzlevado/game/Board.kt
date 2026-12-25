@@ -44,6 +44,8 @@ private class Shape(g:Game,i:Int){
  val choose by rememberUpdatedState(onSelect)
  var zoom by remember(g){mutableFloatStateOf(1f)}
  var pan by remember(g){mutableStateOf(Offset.Zero)}
+ // Pointer samples invalidate drawing only. Refresh controls and persist on drop.
+ var sample by remember(g){mutableIntStateOf(0)}
  var drag by remember(g){mutableIntStateOf(-1)}
  val update by rememberUpdatedState(changed)
  val show:(Int)->Boolean={i-> !edges || i%g.n==0 || i%g.n==g.n-1 || i/g.n==0 || i/g.n==g.n-1 || g.pieces[i].group<0}
@@ -81,7 +83,7 @@ private class Shape(g:Game,i:Int){
             if((e.position-down.position).getDistance()>viewConfiguration.touchSlop) moved=true
             if(moved && hit>=0){
                 val d=(e.position-last)/cell
-                g.move(hit,d.x,d.y);drag=hit;update(false);last=e.position
+                g.move(hit,d.x,d.y);drag=hit;sample++;last=e.position
             }
             e.consume()
         }
@@ -133,7 +135,7 @@ private class Shape(g:Game,i:Int){
         }
     }
  }){
-    @Suppress("UNUSED_VARIABLE") val version=revision
+    @Suppress("UNUSED_VARIABLE") val version=revision+sample
     val c=drawContext.canvas.nativeCanvas
     val step=(if(preview || g.solved)1f else zoom)*size.minDimension/(g.n+.52f)
     c.save();c.clipRect(0f,0f,size.width,size.height);if(!preview && !g.solved)c.translate(pan.x,pan.y);c.translate((size.width-step*g.n)/2,(size.height-step*g.n)/2)
