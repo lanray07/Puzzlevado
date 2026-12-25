@@ -94,14 +94,32 @@ class Game(val mode:Mode, val n:Int, val seed:Int, val rotation:Boolean=false) {
             if(i>=count-n) 0 else sign(2*i),if(i%n==0) 0 else -sign(2*i-1))
     }
     fun members(i:Int)=ids.filter{pieces[it].group==pieces[i].group}
+    // A group's membership and travel limits stay fixed until drop.
+    inner class Drag internal constructor(private val group:List<Int>){
+        private val left=-group.minOf{it%n}.toFloat()
+        private val right=(n-1-group.maxOf{it%n}).toFloat()
+        private val top=-group.minOf{it/n}.toFloat()
+        private val bottom=(n-1-group.maxOf{it/n}).toFloat()
+        fun shift(dx:Float,dy:Float){
+            val p=pieces[group.first()]
+            val x=(p.x+dx).coerceIn(left,right)
+            val y=(p.y+dy).coerceIn(top,bottom)
+            for(k in group.indices){
+                val piece=pieces[group[k]]
+                piece.x=x
+                piece.y=y
+            }
+        }
+    }
+    internal fun beginDrag(i:Int):Drag?{
+        if(mode!=Mode.CUT || i !in pieces.indices || pieces[i].group<0)return null
+        val group=members(i)
+        order.removeAll(group.toSet())
+        order.addAll(group)
+        return Drag(group)
+    }
     fun move(i:Int,dx:Float,dy:Float){
-        if(mode!=Mode.CUT || i !in ids || pieces[i].group<0) return
-        val set=members(i)
-        val p=pieces[i]
-        val x=(p.x+dx).coerceIn(-set.minOf{it%n}.toFloat(),(n-1-set.maxOf{it%n}).toFloat())
-        val y=(p.y+dy).coerceIn(-set.minOf{it/n}.toFloat(),(n-1-set.maxOf{it/n}).toFloat())
-        set.forEach{pieces[it].x=x;pieces[it].y=y}
-        order.removeAll(set.toSet());order.addAll(set)
+        beginDrag(i)?.shift(dx,dy)
     }
     fun drop(i:Int,tolerance:Float=.22f){
         if(mode!=Mode.CUT || i !in ids || pieces[i].group<0)return

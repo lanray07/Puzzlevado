@@ -3,6 +3,21 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class EngineTest {
+ @Test fun continuousGroupDrag(){
+    val g=Game(Mode.CUT,8,42)
+    g.pieces[1].group=0
+    val gesture=requireNotNull(g.beginDrag(1))
+    repeat(300){gesture.shift(.1f,.1f)}
+    assertEquals(6f,g.pieces[1].x,0f)
+    assertEquals(7f,g.pieces[0].y,0f)
+    assertEquals(g.pieces[0],g.pieces[1])
+    assertEquals(listOf(0,1),g.order.takeLast(2))
+    assertEquals(64,g.order.distinct().size)
+    gesture.shift(-20f,-20f)
+    g.drop(1)
+    assertNull(g.beginDrag(0))
+    assertEquals(1,g.moves)
+ }
  @Test fun geometry(){
     for(n in 2..20) for(seed in 1..12){
         val g=Game(Mode.CUT,n,seed)

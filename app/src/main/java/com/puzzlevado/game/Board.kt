@@ -67,6 +67,7 @@ private class Shape(g:Game,i:Int){
             p.group>=0 && show(i) && shapes[i].region.contains(((x+.5f)*1000).toInt(),((y+.5f)*1000).toInt())
         }?:-1 else -1
         var moved=false
+        var gesture:Game.Drag?=null
         var last=down.position
         while(true){
             val event=awaitPointerEvent()
@@ -86,7 +87,9 @@ private class Shape(g:Game,i:Int){
             if((e.position-down.position).getDistance()>viewConfiguration.touchSlop) moved=true
             if(moved && hit>=0){
                 val d=(e.position-last)/cell
-                g.move(hit,d.x,d.y);drag=hit;sample++;last=e.position
+                if(gesture==null)gesture=g.beginDrag(hit)
+                gesture?.shift(d.x,d.y)
+                drag=hit;sample++;last=e.position
             }
             e.consume()
         }
