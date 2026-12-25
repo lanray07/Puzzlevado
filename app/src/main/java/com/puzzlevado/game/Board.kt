@@ -4,6 +4,7 @@ import android.graphics.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -104,6 +105,9 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
  // Only the layer transform observes movement between pickup and drop.
  var displacement by remember(g){mutableStateOf(Offset.Zero)}
  var drag by remember(g){mutableIntStateOf(-1)}
+ // A free drop leaves the topmost group in its sprite. External board
+ // edits (Undo, tray selection, hints) discard that cached separation.
+ val isolated by rememberUpdatedState(remember(g,revision,edges,preview){mutableStateOf(false)})
  var group by remember(g){mutableStateOf(listOf(0))}
  var layerBounds by remember(g){mutableStateOf(DragBounds(listOf(0),g.n))}
  val spriteSize by remember(g){derivedStateOf{
@@ -142,7 +146,7 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
                 val maxPan=min(size.width,size.height)*(zoom-1)/2f
                 val shift=pan+event.calculatePan()
                 pan=Offset(shift.x.coerceIn(-maxPan,maxPan),shift.y.coerceIn(-maxPan,maxPan))
-                event.changes.forEach{it.consume()};drag=-1
+                event.changes.forEach{it.consume()};drag=-1;isolated.value=false
                 if(event.changes.none{it.pressed})return@awaitEachGesture
                 moved=true
                 continue
@@ -162,16 +166,24 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
                 }
                 gesture?.shift(d.x,d.y)
                 displacement=Offset(g.pieces[hit].x,g.pieces[hit].y)
+                isolated.value=true
                 drag=hit;last=e.position
             }
             e.consume()
         }
         if(jigsaw){
-            if(hit>=0 && moved){g.drop(hit);selected=-1;update(true)}
+            if(hit>=0 && moved){
+                val before=g.pieces[hit].group
+                g.drop(hit)
+                if(g.pieces[hit].group!=before)isolated.value=false
+                selected=-1;update(true)
+            }
             else if(!moved && hit>=0 && (selected<0 || selected==hit)){
+                isolated.value=false
                 if(selected==hit && g.rotation){g.tap(hit);update(true)}
                 selected=hit;g.move(hit,0f,0f);update(false)
             }else if(!moved && selected>=0){
+                isolated.value=false
                 val i=selected;val p=g.pieces[i]
                 g.move(i,floor(start.x)-i%g.n-p.x,floor(start.y)-i/g.n-p.y)
                 g.drop(i);selected=-1;update(true)
@@ -204,6 +216,7 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
                 else -> String.format(locale,"%d · %s",number,pos)
             }
             CustomAccessibilityAction(title){
+                isolated.value=false
                 if(g.mode!=Mode.CUT){
                     val legal=g.tap(i);if(legal)update(true);legal
                 }else if(selected<0){
@@ -224,7 +237,7 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
     val overlay=layer==1
     val base=Modifier.matchParentSize()
     val surface=when {
-        !overlay -> base
+        !overlay -> base.graphicsLayer()
         else -> base.layout { child, constraints ->
             val w=constraints.maxWidth
             val h=constraints.maxHeight
@@ -235,7 +248,7 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
             layout(w,h){
                 sprite.placeWithLayer(0,0){
                     val bounds=layerBounds
-                    alpha=if(drag<0)0f else 1f
+                    alpha=if(isolated.value)1f else 0f
                     val delta=displacement
                     translationX=w/2f+pan.x+(bounds.left+delta.x-g.n/2f)*cell
                     translationY=h/2f+pan.y+(bounds.top+delta.y-g.n/2f)*cell
@@ -248,8 +261,12 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
         }
     }
     Canvas(surface){
-    @Suppress("UNUSED_VARIABLE") val version=revision+boardRevision.intValue
-    val moving=if(drag<0 || preview || g.solved)emptyList() else group
+    val moving=if(!isolated.value || preview || g.solved)emptyList() else group
+    // The stationary layer needs a new display list only when membership
+    // or board state changes. Only the sprite observes the drag highlight.
+    if(moving.isEmpty()){
+        @Suppress("UNUSED_VARIABLE") val version=revision+boardRevision.intValue
+    }
     if(overlay && moving.isEmpty())return@Canvas
     val c=drawContext.canvas.nativeCanvas
     c.save()
@@ -291,7 +308,7 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
             val cut=g.mode==Mode.CUT
             if(cut && !show(i))continue
             val texture=if(!useAtlas)null else if(piece.group<0)fixedAtlas else atlas
-            val active=i==selected || i==drag || i==hint
+            val active=i==selected || (overlay && i==drag) || i==hint
             // Stationary atlas tiles already contain the seam. Position them
             // directly, without a save, transform and restore for each tile.
             if(texture!=null && !active && !overlay && piece.turns==0){

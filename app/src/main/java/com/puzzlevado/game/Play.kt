@@ -97,8 +97,15 @@ import kotlinx.coroutines.*
 }
 
 @Composable private fun UndoButton(label:String,available:State<Boolean>,onUndo:()->Unit){
-    OutlinedButton(onClick=onUndo,enabled=available.value,modifier=Modifier.heightIn(min=48.dp)){
-        Text(label)
+    // Keep the label and outline in a single layer. Enabling the first undo
+    // should not replace the text style or change the FlowRow's measurements.
+    val shape=ButtonDefaults.outlinedShape
+    Box(Modifier.heightIn(min=48.dp).widthIn(min=ButtonDefaults.MinWidth)
+        .graphicsLayer{alpha=if(available.value)1f else .38f}
+        .clip(shape).border(1.dp,MaterialTheme.colorScheme.outline,shape)
+        .clickable(enabled=available.value,role=Role.Button,onClick=onUndo)
+        .padding(ButtonDefaults.ContentPadding),contentAlignment=Alignment.Center){
+        Text(label,color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelLarge)
     }
 }
 

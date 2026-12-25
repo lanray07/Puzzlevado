@@ -3,6 +3,28 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class EngineTest {
+ @Test fun freeDropPreservesSpriteUntilJoinOrLock(){
+    val game=Game(Mode.CUT,8,17)
+    val first=game.pieces[0]
+    val neighbour=game.pieces[1]
+    first.x=2f;first.y=2f
+    neighbour.x=3f;neighbour.y=3f
+    game.pieces[8].apply{x=0f;y=0f}
+    val before=first.group
+    requireNotNull(game.beginDrag(0)).shift(.5f,.5f)
+    game.drop(0)
+    assertEquals(before,first.group)
+    assertEquals(2.5f,first.x,0f)
+    assertEquals(2.5f,first.y,0f)
+    assertEquals(0,game.order.last())
+    game.move(0,.5f,.5f)
+    game.drop(0)
+    assertNotEquals(before,first.group)
+    assertEquals(neighbour.group,first.group)
+    game.move(1,-3f,-3f)
+    game.drop(1)
+    assertEquals(-1,first.group)
+ }
  @Test fun trayTracksGroupLockAndUndo(){
     val game=Game(Mode.CUT,8,17)
     game.pieces[1].group=0
