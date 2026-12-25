@@ -19,6 +19,16 @@ android {
  if (providers.gradleProperty("fireQa").isPresent) {
   buildTypes.getByName("debug").applicationIdSuffix = ".qa"
  }
+ // Opt-in, non-debuggable release for physical testing without production keys.
+ if (providers.gradleProperty("fireReleaseQa").isPresent) {
+  buildTypes.getByName("release") {
+   applicationIdSuffix = ".releaseqa"
+   signingConfig = signingConfigs.getByName("debug")
+   resValue("string", "fire_test_name", "Puzzlevado Release QA")
+   manifestPlaceholders["appLabel"] = "@string/fire_test_name"
+  }
+ }
+ defaultConfig.manifestPlaceholders["appLabel"] = "Puzzlevado"
  compileOptions { sourceCompatibility=JavaVersion.VERSION_17; targetCompatibility=JavaVersion.VERSION_17 }
 }
 kotlin { jvmToolchain(17) }

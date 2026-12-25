@@ -77,9 +77,16 @@ def measure(shell, start, end):
     after = [f for f in frames if last < f[1] < last + 180_000_000]
     def peak(rows):
         return round(max(((f[13]-f[1])/1e6 for f in rows), default=0), 2)
+    def breakdown(rows, phase):
+        # Inspect the same slowest frame as peak(), not independent stage maxima.
+        frame = max(rows, key=lambda f: f[13]-f[1])
+        return {f"{phase}_{name}_ms": round((frame[b]-frame[a])/1e6, 2)
+                for name, a, b in (("late", 1, 5), ("input", 5, 6), ("layout", 6, 8),
+                                   ("draw", 8, 9), ("render", 9, 13))}
     return dict(**cadence(active, refresh), pickup_ms=peak(inputs[:4]),
                 movement_peak_ms=peak(inputs[4:-1]), release_peak_ms=peak([inputs[-1]]+after),
-                post_frames=len(after))
+                post_frames=len(after), **breakdown(inputs[:4], "pickup"),
+                **breakdown([inputs[-1]]+after, "release"))
 
 
 if __name__ == "__main__":
@@ -88,7 +95,15 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--pairs", type=int, default=3)
     parser.add_argument("--sustained", action="store_true")
+    parser.add_argument("--release-qa", action="store_true", help="Target the -PfireReleaseQa build")
+    parser.add_argument("--restarts", type=int, default=0,
+                        help="Force-stop and resume an English QA game before each set of pairs")
     args = parser.parse_args()
+    if args.release_qa:
+        PKG = "com.puzzlevado.game.releaseqa"
+        LAYER = PKG + "/com.puzzlevado.game.MainActivity#0"
+    if args.restarts < 0:
+        parser.error("Restarts must be nonnegative")
     if args.pairs < 1:
         parser.error("Specify at least one pair")
     sdk = os.getenv("ANDROID_HOME") or os.getenv("ANDROID_SDK_ROOT")
@@ -98,11 +113,21 @@ if __name__ == "__main__":
     def shell(command):
         return subprocess.check_output([*device, "shell", command], text=True, timeout=20)
     with args.output.open("w", newline="") as out:
-        for i in range(args.pairs * 2):
+        per_set = args.pairs * 2
+        for i in range(per_set * max(1, args.restarts)):
+            if args.restarts and i % per_set == 0:
+                check(shell)
+                shell(f"am force-stop {PKG}; am start -W -n {PKG}/com.puzzlevado.game.MainActivity")
+                time.sleep(1)
+                check(shell)
+                shell("input tap 470 607")
+                time.sleep(1)
             a,b = "570 520","1000 895" if args.sustained else "710 700"
             if i%2:
                 a,b = b,a
             row = sustained(shell, device, a, b) if args.sustained else measure(shell, a, b)
+            if args.restarts:
+                row.update(restart=i//per_set + 1, swipe=i%per_set + 1)
             if not i:
                 writer = csv.DictWriter(out, fieldnames=row)
                 writer.writeheader()

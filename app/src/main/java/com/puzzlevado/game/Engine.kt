@@ -12,8 +12,10 @@ data class Piece(var x:Float,var y:Float,var group:Int,var turns:Int)
 internal class DragBounds(group:List<Int>, n:Int){
     val left=group.minOf{it%n}-.26f
     val top=group.minOf{it/n}-.26f
-    val width=group.maxOf{it%n}+1.26f-left
-    val height=group.maxOf{it/n}+1.26f-top
+    // Derive the size from integer spans. Subtracting the padded origin
+    // introduced subpixel differences between equally sized groups.
+    val width=(group.maxOf{it%n}-group.minOf{it%n})+1.52f
+    val height=(group.maxOf{it/n}-group.minOf{it/n})+1.52f
 }
 class Game(val mode:Mode, val n:Int, val seed:Int, val rotation:Boolean=false) {
     init { require(n in 2..20 && (mode!=Mode.PAIRS || n%2==0)) }
@@ -157,9 +159,28 @@ class Game(val mode:Mode, val n:Int, val seed:Int, val rotation:Boolean=false) {
         }
         moves++
     }
-    fun encode()=listOf("1",mode.name,n,seed,rotation,moves,seconds,hints,first,second,
-        tiles.joinToString(","),found.joinToString(","),route.joinToString(","),order.joinToString(","),
-        pieces.joinToString(";"){"${it.x},${it.y},${it.group},${it.turns}"}).joinToString("|")
+    // Keep the v1 wire format. Build a single immutable snapshot for both
+    // Undo and Room without allocating per-piece strings on the UI thread.
+    fun encode()=buildString(64+count*24){
+        append("1|").append(mode.name).append('|').append(n).append('|').append(seed)
+        append('|').append(rotation).append('|').append(moves).append('|').append(seconds)
+        append('|').append(hints).append('|').append(first).append('|').append(second)
+        fun numbers(values:Collection<Int>){
+            append('|')
+            var separator=false
+            for(value in values){
+                if(separator)append(',')
+                append(value)
+                separator=true
+            }
+        }
+        numbers(tiles);numbers(found);numbers(route);numbers(order)
+        append('|')
+        pieces.forEachIndexed{i,p->
+            if(i>0)append(';')
+            append(p.x).append(',').append(p.y).append(',').append(p.group).append(',').append(p.turns)
+        }
+    }
     companion object {
         fun decode(s:String):Game {
             val a=s.split("|")

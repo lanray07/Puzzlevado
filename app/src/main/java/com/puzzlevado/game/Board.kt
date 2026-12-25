@@ -96,6 +96,7 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
     }
  }
  val paint=remember{Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)}
+ val tileRect=remember{RectF()}
  var selected by remember(g,selection){mutableIntStateOf(selection)}
  val choose by rememberUpdatedState(onSelect)
  var zoom by remember(g){mutableFloatStateOf(1f)}
@@ -105,6 +106,9 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
  var drag by remember(g){mutableIntStateOf(-1)}
  var group by remember(g){mutableStateOf(listOf(0))}
  var layerBounds by remember(g){mutableStateOf(DragBounds(listOf(0),g.n))}
+ val spriteSize by remember(g){derivedStateOf{
+    androidx.compose.ui.geometry.Size(layerBounds.width,layerBounds.height)
+ }}
  val update by rememberUpdatedState(changed)
  val show:(Int)->Boolean={i-> !edges || i%g.n==0 || i%g.n==g.n-1 || i/g.n==0 || i/g.n==g.n-1 || g.pieces[i].group<0}
  // An ordinary drag changes neither the set of actions nor their labels.
@@ -222,21 +226,22 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
     val surface=when {
         !overlay -> base
         else -> base.layout { child, constraints ->
-            val bounds=layerBounds
             val w=constraints.maxWidth
             val h=constraints.maxHeight
             val cell=zoom*min(w,h)/(g.n+.52f)
-            val width=ceil(cell*bounds.width).toInt()
-            val height=ceil(cell*bounds.height).toInt()
+            val width=ceil(cell*spriteSize.width).toInt()
+            val height=ceil(cell*spriteSize.height).toInt()
             val sprite=child.measure(Constraints.fixed(width,height))
             layout(w,h){
                 sprite.placeWithLayer(0,0){
+                    val bounds=layerBounds
                     alpha=if(drag<0)0f else 1f
                     val delta=displacement
                     translationX=w/2f+pan.x+(bounds.left+delta.x-g.n/2f)*cell
                     translationY=h/2f+pan.y+(bounds.top+delta.y-g.n/2f)*cell
-                    // Avoid allocating an oversized texture for a zoomed group.
-                    if(width.toLong()*height <= w.toLong()*h && max(width,height)<=2048)
+                    // A single piece already has an atlas texture. Only
+                    // composite a group when the intermediate fits the board.
+                    if(group.size>1 && width.toLong()*height <= w.toLong()*h && max(width,height)<=2048)
                         compositingStrategy=CompositingStrategy.Offscreen
                 }
             }
@@ -271,15 +276,31 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
         if(!overlay && guide && g.mode==Mode.CUT){p.alpha=80;c.drawBitmap(bitmap,null,board,p);p.alpha=255}
         val order=when{
             overlay -> moving
-            g.mode==Mode.CUT -> g.order.filterNot{it in moving}.sortedBy{if(g.pieces[it].group<0)0 else 1}
+            g.mode==Mode.CUT -> g.order
             else -> g.ids
         }
+        val liftedGroup=if(moving.isEmpty())null else g.pieces[moving.first()].group
         val useAtlas=zoom==1f && g.mode==Mode.CUT
-        for(i in order){
+        // Stable two-pass traversal: locked pieces below loose pieces. Avoid
+        // allocating a filtered list and sorting it on every pickup and drop.
+        val layered=g.mode==Mode.CUT && !overlay
+        for(pass in 0..(if(layered)1 else 0)) for(i in order){
             val x=i%g.n;val y=i/g.n
             val piece=g.pieces[i]
+            if(layered && ((piece.group<0)!=(pass==0) || piece.group==liftedGroup))continue
             val cut=g.mode==Mode.CUT
             if(cut && !show(i))continue
+            val texture=if(!useAtlas)null else if(piece.group<0)fixedAtlas else atlas
+            val active=i==selected || i==drag || i==hint
+            // Stationary atlas tiles already contain the seam. Position them
+            // directly, without a save, transform and restore for each tile.
+            if(texture!=null && !active && !overlay && piece.turns==0){
+                tileRect.set(texture.dest)
+                tileRect.offset((x+piece.x)*1000f,(y+piece.y)*1000f)
+                p.alpha=255
+                c.drawBitmap(texture.image,texture.sources[i],tileRect,p)
+                continue
+            }
             c.save()
             c.translate(x*1000f,y*1000f)
             if(cut){
@@ -300,7 +321,6 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
                 p.color=Color.WHITE
                 c.drawText(String.format(locale,"%d",value),500f,500f-(p.ascent()+p.descent())/2,p)
             }
-            val texture=if(!useAtlas)null else if(piece.group<0)fixedAtlas else atlas
             if(texture!=null){
                 p.alpha=255
                 c.drawBitmap(texture.image,texture.sources[i],texture.dest,p)
@@ -324,7 +344,6 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Bool
                     p.color=0xff246274.toInt();c.drawCircle(500f,500f,105f,p);c.restore()
                 }
             }
-            val active=i==selected || i==drag || i==hint
             p.style=Paint.Style.STROKE
             p.color=if(active)0xffffcd54.toInt() else if(cut && piece.group>=0)Color.WHITE else 0x559ac9c5
             p.strokeWidth=if(active)48f else 13f

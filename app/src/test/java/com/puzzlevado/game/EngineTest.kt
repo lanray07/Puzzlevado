@@ -3,6 +3,31 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class EngineTest {
+ @Test fun snapshotsStayCompatibleWithExistingSaves(){
+    for(mode in Mode.entries){
+        val g=Game(mode,8,-1742)
+        if(mode==Mode.CUT)g.move(3,.34f,-.65f) else g.tap(0)
+        val legacy=listOf("1",g.mode.name,g.n,g.seed,g.rotation,g.moves,g.seconds,g.hints,g.first,g.second,
+            g.tiles.joinToString(","),g.found.joinToString(","),g.route.joinToString(","),g.order.joinToString(","),
+            g.pieces.joinToString(";"){"${it.x},${it.y},${it.group},${it.turns}"}).joinToString("|")
+        assertEquals(legacy,g.encode())
+        assertEquals(legacy,Game.decode(legacy).encode())
+    }
+ }
+ @Test fun spriteSizeIsIndependentOfOrigin(){
+    for(n in 2..20){
+        for(i in 0 until n*n){
+            val bounds=DragBounds(listOf(i),n)
+            assertEquals(1.52f,bounds.width,0f)
+            assertEquals(1.52f,bounds.height,0f)
+            if(i%n<n-1 && i/n<n-1){
+                val corner=DragBounds(listOf(i,i+1,i+n),n)
+                assertEquals(2.52f,corner.width,0f)
+                assertEquals(2.52f,corner.height,0f)
+            }
+        }
+    }
+ }
  @Test fun dragLayerCoversOnlyTheGroupAndItsTabs(){
     val single=DragBounds(listOf(63),8)
     assertEquals(1.52f,single.width,.001f)
