@@ -2,7 +2,24 @@
 
 Tested on Amazon KFTRWI, Fire OS 7, API 28, 1920 × 1200 landscape, 59.93 Hz. The release build type was installed side by side under com.puzzlevado.game.releaseqa. The test-only Gradle property changes the ID, label and signing key. Android reported no DEBUGGABLE flag. The locally signed APK passed v2 signature and alignment checks. Its SHA-256 matched the installed package. This build is for testing only. The standard release remains unsigned.
 
-## Short swipes
+## First drop on ab8a67a
+
+The [follow-up runs](first-drop.csv) use the same lighthouse puzzle with two unlocked sky pieces joined at the starting point. Use the new 3f0d8c4 baseline for this comparison. Each row covers five process restarts followed by one outward and one return swipe each. First-swipe times are in milliseconds. Layout and draw columns show medians for those stages of the slowest release frame in each run. The budget is 16.69 ms.
+
+| Build | Median pickup | Median first drop | Worst first drop | Layout | Draw | Drops within budget |
+|---|---:|---:|---:|---:|---:|---:|
+| 3f0d8c4 | 24.86 | 28.45 | 42.77 | 9.62 | 11.12 | 0/5 |
+| Stable Undo control | 22.47 | 15.90 | 28.81 | 4.10 | 3.27 | 3/5 |
+| ab8a67a including first run after update | 19.51 | 15.71 | 28.71 | 3.13 | 1.99 | 4/5 |
+| ab8a67a repeat | 24.16 | 13.94 | 16.35 | 4.72 | 2.22 | 5/5 |
+
+Enabling Undo now keeps its label and outline stable. The stationary pieces have a separate drawing layer. A freely dropped group stays above them until the next board change. The final build includes both changes. After a free drop, locking the pair removed its tray thumbnails. Two Undo taps returned the pair to the original position and scrolling to the start revealed both thumbnails.
+
+**Partial improvement.** Across ten restarts on ab8a67a the median first drop was 14.58 ms. The first run immediately after installation included a 28.71 ms first drop and a 40.89 ms pickup. All observations are retained. In the twenty short swipes the display missed 2 refreshes during active movement. The longest gap was 33.11 ms.
+
+[Six sustained swipes](first-drop-motion.csv) across three further restarts yielded 59.88 to 59.98 FPS over ten-second windows, with one missed refresh across 3,588 measured intervals. The longest gap was 33.33 ms. The samples are sequential and subject to device load. These windows exclude pickup and release.
+
+## Earlier short swipes on a single piece
 
 Five force-stops per series. Each launch resumed the same 8 × 8 lighthouse game, followed by two opposing 1.65-second swipes. Each timing below is the median across five repetitions of the slowest app frame in that phase. For measurement definitions and limitations see [cadence methodology](CADENCE.md). These are process restarts, not tablet reboots. The test starts after the home screen and resumed board have each had a second to settle.
 
@@ -16,9 +33,9 @@ Five force-stops per series. Each launch resumed the same 8 × 8 lighthouse game
 
 [Short swipe data](release-restarts.csv) lists releasebaseline, direct, directrepeat, lean and finalrelease in table order. The repeat occurred after an update failed for lack of storage. The intermediate binary was still installed. Android retained the test save during a package-only removal and reinstall. The final package was verified independently before testing resumed.
 
-**FAIL** for removing all spikes. The final ten short swipes had zero missed refreshes during active movement. First pickup reached 22.98 ms and first release reached 28.72 ms. The first release median was 1.19 ms higher than the baseline. Layout and drawing together took 24.15 ms on the slowest drop. The display cadence metric excludes delay before the first presentation and after the last input-bearing frame. One nominal refresh period is 16.69 ms. Device workload, caches and compilation state vary. The small sequential samples cannot isolate every effect.
+**FAIL** for removing all spikes. The ten short swipes on 3f0d8c4 had zero missed refreshes during active movement. First pickup reached 22.98 ms and first release reached 28.72 ms. The first release median was 1.19 ms higher than the baseline. Layout and drawing together took 24.15 ms on the slowest drop. The display cadence metric excludes delay before the first presentation and after the last input-bearing frame. One nominal refresh period is 16.69 ms. Device workload, caches and compilation state vary. The small sequential samples cannot isolate every effect.
 
-## Sustained movement
+## Earlier sustained movement on 3f0d8c4
 
 [Six 12-second swipes](release-motion.csv) after three more process restarts on 3f0d8c4 yielded 59.88 to 59.98 FPS in ten-second sampling windows. Across 3589 measured presentation intervals, the tablet missed 2 refreshes. The longest gap was 33.29 ms. SurfaceFlinger measures presentation cadence. App timings above cover work from intended vsync to frame completion. Neither measures finger-to-screen latency.
 
@@ -26,7 +43,7 @@ Five force-stops per series. Each launch resumed the same 8 × 8 lighthouse game
 
 ## Reproduce
 
-Use an isolated QA profile. The restart option stops only the selected QA package and taps the English Continue row. Start on the saved puzzle with a loose piece at (570, 520) and confirm the tablet is in landscape. Use JDK 17 and the Android SDK. Remove --offline if dependencies are not cached.
+Use an isolated QA profile. The restart option stops only the selected QA package and taps the English Continue row. Confirm landscape orientation. For the joined pair, place the first sky piece from the tray at (570, 520) and its right neighbour at (700, 520). Confirm they move as one and that the game has saved before restarting. Earlier single-piece measurements used one loose piece at (570, 520). Use JDK 17 and the Android SDK. Remove --offline if dependencies are not cached.
 
 ~~~sh
 ./gradlew --offline -PfireReleaseQa assembleRelease testReleaseUnitTest
