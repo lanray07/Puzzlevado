@@ -96,6 +96,12 @@ import kotlinx.coroutines.*
     }
 }
 
+@Composable private fun UndoButton(label:String,available:State<Boolean>,onUndo:()->Unit){
+    OutlinedButton(onClick=onUndo,enabled=available.value,modifier=Modifier.heightIn(min=48.dp)){
+        Text(label)
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun Play(vm:Model,t:Words,g:Game,id:String,foreground:Boolean,paused:Boolean,pause:(Boolean)->Unit,
  flag:(String)->Boolean,commands:(Map<String,()->Unit>)->Unit,mic:(()->Unit)?,exit:()->Unit,replay:()->Unit,persist:(String)->Unit,sound:()->Unit){
@@ -103,6 +109,7 @@ import kotlinx.coroutines.*
  val image=bmp?.getOrNull()
  if(image==null){Page{Text(t(if(bmp==null)"loading" else "error"));Action(t("back"),run=exit)};return}
  val history=remember(g){ArrayDeque<String>()}
+ val canUndo=remember(g){mutableStateOf(false)}
  var previous by remember(g){mutableStateOf(g.encode())}
  var selection by remember(g){mutableIntStateOf(-1)}
  var rev by remember(g){mutableIntStateOf(0)}
@@ -142,15 +149,16 @@ import kotlinx.coroutines.*
         Box(modifier.background(navy),contentAlignment=Alignment.Center){
             if(!paused)Board(g,image,rev,boardRevision,preview,guide,edge,selection,{selection=it},hint,t(g.mode.key)+" · "+t(g.mode.help),t.locale,Modifier.fillMaxSize().scale(fade)){commit->
                 // Free movement changes the board and counter only. Refresh
-                // controls when a piece leaves the tray or Undo first appears.
+                // the tray when a piece locks.
                 val count=if(g.mode==Mode.CUT)g.pieces.count{it.group<0} else 0
-                if(g.mode!=Mode.CUT || count!=locked || history.isEmpty())rev++
+                if(g.mode!=Mode.CUT || count!=locked)rev++
                 else boardRevision.intValue++
                 locked=count
                 moves.intValue=g.moves
                 if(commit){
                     if(history.size>=40)history.removeFirst()
                     history.addLast(previous)
+                    canUndo.value=true
                     previous=g.encode()
                     hint=-1
                     persist(previous)
@@ -187,8 +195,10 @@ import kotlinx.coroutines.*
                 if(!paused){
                     Action(t("hint"),true){tip()}
                     if(g.mode!=Mode.FIND && g.mode!=Mode.PAIRS)Action(t("preview"),preview){look()}
-                    if(history.isNotEmpty() && g.mode!=Mode.PAIRS)Action(t("undo")){
+                    if(g.mode!=Mode.PAIRS)UndoButton(t("undo"),canUndo){
+                        if(history.isEmpty())return@UndoButton
                         g.restore(history.removeLast());previous=g.encode();selection=-1;hint=-1
+                        canUndo.value=history.isNotEmpty()
                         moves.intValue=g.moves;locked=g.pieces.count{it.group<0};rev++;persist(previous)
                     }
                     Action(t("help")){help=true}
