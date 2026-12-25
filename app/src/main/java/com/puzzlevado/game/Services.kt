@@ -16,7 +16,6 @@ import java.util.*
 import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
-const val SKU="puzzlevado_premium_lifetime"
 class Store(private val context:Context):PurchasingListener {
     private val cache=context.getSharedPreferences("store",Context.MODE_PRIVATE)
     private var user:String?=null
@@ -24,7 +23,10 @@ class Store(private val context:Context):PurchasingListener {
         private set
     var price by mutableStateOf("")
     var message by mutableStateOf("")
-    private var entitlement=false
+    private val history=EntitlementHistory()
+    private var updateId:RequestId?=null
+    private var accountRequest:RequestId?=null
+    private var productRequest:RequestId?=null
     private var pending=false
     fun connect(){
         val supported=listOf("com.amazon.venezia","com.amazon.sdktestclient").any {
@@ -33,52 +35,69 @@ class Store(private val context:Context):PurchasingListener {
         if(!supported)return
         runCatching{
             PurchasingService.registerListener(context.applicationContext,this)
-            PurchasingService.getUserData()
-            PurchasingService.getProductData(setOf(SKU))
+            accountRequest=PurchasingService.getUserData()
+            productRequest=PurchasingService.getProductData(setOf(SKU))
         }.onFailure{message="error"}
     }
     fun buy(){
-        if(price.isBlank() || user==null || pending){message="error";return}
+        if(pending || owned || updateId!=null)return
+        if(price.isBlank() || user==null){message="error";return}
         pending=true;message="loading"
         runCatching{PurchasingService.purchase(SKU)}.onFailure{pending=false;message="error"}
     }
     fun restore(){
-        if(user==null){message="error";connect();return}
-        entitlement=false;message="loading"
-        runCatching{PurchasingService.getPurchaseUpdates(true)}.onFailure{message="error"}
+        if(pending)return
+        connect()
+    }
+    private fun requestPage(reset:Boolean){
+        updateId=runCatching{PurchasingService.getPurchaseUpdates(reset)}
+            .onFailure{message="error"}.getOrNull()
     }
     private fun persist(active:Boolean){
         cache.edit().putString("account",user).putBoolean("active",active).apply()
         owned=active
     }
     override fun onUserDataResponse(r:UserDataResponse){
-        if(r.requestStatus!=UserDataResponse.RequestStatus.SUCCESSFUL){message="error";return}
+        if(accountRequest==null || accountRequest!=r.requestId)return
+        accountRequest=null
+        if(r.requestStatus!=UserDataResponse.RequestStatus.SUCCESSFUL){user=null;message="error";return}
         user=r.userData.userId
         if(cache.getString("account",null)!=user)persist(false)
-        restore()
+        history.reset()
+        message="loading"
+        requestPage(true)
     }
     override fun onProductDataResponse(r:ProductDataResponse){
-        price=r.productData?.get(SKU)?.takeIf{it.productType==ProductType.ENTITLED}?.price.orEmpty()
+        if(productRequest==null || productRequest!=r.requestId)return
+        productRequest=null
+        price=if(r.requestStatus==ProductDataResponse.RequestStatus.SUCCESSFUL)
+            r.productData?.get(SKU)?.takeIf{it.productType==ProductType.ENTITLED}?.price.orEmpty()
+        else ""
     }
     private fun valid(receipt:Receipt)=receipt.sku==SKU && receipt.productType==ProductType.ENTITLED && !receipt.isCanceled
     override fun onPurchaseResponse(r:PurchaseResponse){
         pending=false
         when(r.requestStatus){
             PurchaseResponse.RequestStatus.SUCCESSFUL -> {
-                if(user!=null && r.userData.userId==user && valid(r.receipt)){
+                if(user!=null && r.userData?.userId==user && r.receipt?.let(::valid)==true){
+                    updateId=null
                     persist(true);message="success"
-                    PurchasingService.notifyFulfillment(r.receipt.receiptId,FulfillmentResult.FULFILLED)
+                    runCatching{PurchasingService.notifyFulfillment(r.receipt.receiptId,FulfillmentResult.FULFILLED)}
+                        .onFailure{message="error"}
                 }else message="error"
             }
             PurchaseResponse.RequestStatus.ALREADY_PURCHASED -> restore()
+            PurchaseResponse.RequestStatus.PENDING -> message="loading"
             else -> message="error"
         }
     }
     override fun onPurchaseUpdatesResponse(r:PurchaseUpdatesResponse){
-        if(r.requestStatus!=PurchaseUpdatesResponse.RequestStatus.SUCCESSFUL || user==null || r.userData.userId!=user){message="error";return}
-        if(r.receipts.any(::valid))entitlement=true
-        if(r.hasMore()){PurchasingService.getPurchaseUpdates(false);return}
-        persist(entitlement);message=if(owned)"success" else ""
+        if(updateId==null || updateId!=r.requestId)return
+        updateId=null
+        if(r.requestStatus!=PurchaseUpdatesResponse.RequestStatus.SUCCESSFUL || user==null || r.userData?.userId!=user){message="error";return}
+        for(receipt in r.receipts)history.record(receipt.receiptId,receipt.sku,receipt.productType==ProductType.ENTITLED,receipt.isCanceled)
+        if(r.hasMore()){requestPage(false);return}
+        persist(history.active);message=if(owned)"success" else ""
     }
 }
 
