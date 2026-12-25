@@ -105,9 +105,13 @@ class Voice(private val context:Context):RecognitionListener {
         }else if(ready && (engine?.setLanguage(locale)?:-1)>=0)
             engine?.speak(text,TextToSpeech.QUEUE_FLUSH,null,"game")
     }
+    fun canListen()=runCatching{
+        context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_MICROPHONE) &&
+            SpeechRecognizer.isRecognitionAvailable(context)
+    }.getOrDefault(false)
     fun listen(locale:Locale){
         runCatching{
-            check(SpeechRecognizer.isRecognitionAvailable(context))
+            check(canListen())
             recognizer?.destroy()
             recognizer=SpeechRecognizer.createSpeechRecognizer(context).apply{
                 setRecognitionListener(this@Voice)

@@ -406,7 +406,9 @@ class MainActivity:ComponentActivity(){
         if(chrome && !wide)nav()
     }}
     if(busy)Box(Modifier.fillMaxSize().background(navy.copy(.65f)).clickable{},contentAlignment=Alignment.Center){CircularProgressIndicator(color=gold)}
-    if(mic)AlertDialog(onDismissRequest={mic=false},title={Text(t("voice"))},text={Text(t("mic")+"\n\n"+commands.keys.joinToString("  ·  "){t(it)})},
+    if(mic && !voice.canListen())AlertDialog(onDismissRequest={mic=false},title={Text(t("voice"))},
+        text={Text(t("noVoice"))},confirmButton={TextButton(onClick={mic=false}){Text(t("cancel"))}})
+    else if(mic)AlertDialog(onDismissRequest={mic=false},title={Text(t("voice"))},text={Text(t("mic")+"\n\n"+commands.keys.joinToString("  ·  "){t(it)})},
         confirmButton={TextButton(onClick={mic=false;record.launch(Manifest.permission.RECORD_AUDIO)}){Text(t("listen"))}},
         dismissButton={TextButton(onClick={mic=false}){Text(t("cancel"))}})
     confirm?.let{action->AlertDialog(onDismissRequest={confirm=null},text={Text(t("confirm"))},

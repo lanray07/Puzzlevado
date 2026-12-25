@@ -98,5 +98,6 @@
  "fits": "Utilisez cette image",
  "locked": "Plus de photos",
  "title": "Puzzles photo et jeux de mémoire",
- "camera": "Prendre une photo"
+ "camera": "Prendre une photo",
+ "noVoice": "La saisie vocale est indisponible sur cet appareil. Utilisez les commandes à l’écran."
 }

@@ -98,5 +98,6 @@
  "fits": "Använd den här bilden",
  "locked": "Fler bilder",
  "title": "Foto pussel och minnesspel",
- "camera": "Ta ett foto"
+ "camera": "Ta ett foto",
+ "noVoice": "Röststyrning är inte tillgänglig på den här enheten. Använd knapparna på skärmen."
 }

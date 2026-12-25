@@ -5,7 +5,8 @@ root=Path(sys.argv[1])
 model=ctranslate2.Translator(str(root),compute_type='int8',intra_threads=3)
 tok=sp.SentencePieceProcessor(model_file=str(root/'sentencepiece.bpe.model'))
 out=Path('app/src/main/assets')
-labels="""home Home
+labels="""noVoice Voice input is unavailable on this device. Use the on-screen controls.
+home Home
 create Create
 gallery Collections
 daily Challenges

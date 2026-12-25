@@ -98,5 +98,6 @@
  "fits": "Gunakan gambar ini",
  "locked": "Lebih banyak gambar",
  "title": "Gambar teka-teki dan permainan memori",
- "camera": "Ambil foto"
+ "camera": "Ambil foto",
+ "noVoice": "Input suara tidak tersedia di perangkat ini. Gunakan tombol di layar."
 }

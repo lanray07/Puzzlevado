@@ -98,5 +98,6 @@
  "fits": "Use essa imagem",
  "locked": "Mais fotos",
  "title": "Puzzles de fotos e jogos de memória",
- "camera": "Tirar uma foto"
+ "camera": "Tirar uma foto",
+ "noVoice": "A entrada de voz não está disponível neste dispositivo. Use os controles na tela."
 }

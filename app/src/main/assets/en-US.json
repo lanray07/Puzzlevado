@@ -98,5 +98,6 @@
  "fits": "Use this picture",
  "locked": "More pictures",
  "title": "Photo puzzles and memory games",
- "camera": "Take a photo"
+ "camera": "Take a photo",
+ "noVoice": "Voice input is unavailable on this device. Use the on-screen controls."
 }

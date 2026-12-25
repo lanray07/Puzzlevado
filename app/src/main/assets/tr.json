@@ -98,5 +98,6 @@
  "fits": "Bu resim kullanın",
  "locked": "Daha fazla resim",
  "title": "Fotoğraf bulmaca ve hafıza oyunları",
- "camera": "Fotoğraf çek"
+ "camera": "Fotoğraf çek",
+ "noVoice": "Bu cihazda sesli giriş kullanılamıyor. Ekrandaki düğmeleri kullanın."
 }
