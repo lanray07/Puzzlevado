@@ -47,8 +47,9 @@ private class Shape(g:Game,i:Int){
 // The live vector path remains available during preparation and when zoomed.
 private class CutAtlas(val image:Bitmap,val sources:List<Rect>,val dest:RectF)
 
-private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>)=withContext(Dispatchers.Default){
-    val tile=1024/g.n
+private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>,locked:Boolean)=withContext(Dispatchers.Default){
+    // Keep both seam styles under 15 MiB combined at 5–8 pieces per row.
+    val tile=896/g.n
     val pad=ceil(tile*.26f).toInt()
     val stride=tile+2*pad
     val image=Bitmap.createBitmap(stride*g.n,stride*g.n,Bitmap.Config.ARGB_8888)
@@ -57,7 +58,8 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>)=withContex
     val shader=BitmapShader(source,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP)
     fill.shader=shader
     val border=Paint(Paint.ANTI_ALIAS_FLAG).apply{
-        color=Color.WHITE;style=Paint.Style.STROKE;strokeWidth=13f
+        color=if(locked)0x559ac9c5 else Color.WHITE
+        style=Paint.Style.STROKE;strokeWidth=13f
     }
     val src=g.ids.map{i->
         ensureActive()
@@ -86,8 +88,12 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>)=withContex
  val g=game
  val shapes=remember(g){g.ids.map{Shape(g,it)}}
  var atlas by remember(g,bitmap){mutableStateOf<CutAtlas?>(null)}
+ var fixedAtlas by remember(g,bitmap){mutableStateOf<CutAtlas?>(null)}
  LaunchedEffect(g,bitmap){
-    if(g.mode==Mode.CUT && g.n>=5)atlas=bakeCuts(g,bitmap,shapes)
+    if(g.mode==Mode.CUT && g.n in 5..8 && !g.solved){
+        atlas=bakeCuts(g,bitmap,shapes,false)
+        fixedAtlas=bakeCuts(g,bitmap,shapes,true)
+    }
  }
  val paint=remember{Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)}
  var selected by remember(g,selection){mutableIntStateOf(selection)}
@@ -246,7 +252,7 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>)=withContex
             g.mode==Mode.CUT -> g.order.filterNot{it in moving}.sortedBy{if(g.pieces[it].group<0)0 else 1}
             else -> g.ids
         }
-        val texture=if(zoom==1f)atlas else null
+        val useAtlas=zoom==1f && g.mode==Mode.CUT
         for(i in order){
             val x=i%g.n;val y=i/g.n
             val piece=g.pieces[i]
@@ -272,8 +278,8 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>)=withContex
                 p.color=Color.WHITE
                 c.drawText(String.format(locale,"%d",value),500f,500f-(p.ascent()+p.descent())/2,p)
             }
-            val cached=texture!=null && piece.group>=0
-            if(cached){
+            val texture=if(!useAtlas)null else if(piece.group<0)fixedAtlas else atlas
+            if(texture!=null){
                 p.alpha=255
                 c.drawBitmap(texture.image,texture.sources[i],texture.dest,p)
             }else if(face>=0){
@@ -301,7 +307,7 @@ private suspend fun bakeCuts(g:Game,source:Bitmap,shapes:List<Shape>)=withContex
             p.color=if(active)0xffffcd54.toInt() else if(cut && piece.group>=0)Color.WHITE else 0x559ac9c5
             p.strokeWidth=if(active)48f else 13f
             if(cut){
-                if(active || !cached)c.drawPath(shapes[i].path,p)
+                if(active || texture==null)c.drawPath(shapes[i].path,p)
             } else if(active)c.drawRoundRect(box,65f,65f,p)
             c.restore()
         }
