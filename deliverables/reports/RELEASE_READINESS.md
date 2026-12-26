@@ -1,6 +1,6 @@
 # Release readiness
 
-**Private testing only.** Neither the app nor the entitlement has been submitted for public review. The following audit covers build 0.1.2 (3) from [56d277a](https://github.com/lanray07/Puzzlevado/commit/56d277a20553e6f438054b676a1d664f3e0d1382).
+**Private testing only.** Neither the app nor the entitlement has been submitted for public review. Test 1 is running 0.1.3 (4). The public draft still contains build 0.1.2 (3) from [56d277a](https://github.com/lanray07/Puzzlevado/commit/56d277a20553e6f438054b676a1d664f3e0d1382).
 
 ## Amazon draft audit — 26 December 2026
 
@@ -11,19 +11,28 @@
 * The one-time entitlement puzzlevado_premium_lifetime matches the app SKU. UK and base price are both GBP 4.99. All 12 purchase title and description pairs were compared after reload. The item was submitted to Test only and showed TEST, Approved and GBP 4.99. The US item has 512 and 114 pixel icons. No localized purchase icons were added.
 * The isolated Fire App Tester build exercised cancellation, retry, purchase, automatic restoration and refund detection on resume. Tablet settings were restored. The signed production build was verified separately. See Test 1 below for the Amazon-delivered build. Live refund timing remains unverified.
 
-## Live App Testing — Test 1
+## Live App Testing — Test 1, 26 December 2026
+
+### Build 4 results
+
+Amazon activated 0.1.3 (4) in the existing private test for the same tester group. The [source checks](https://github.com/lanray07/Puzzlevado/actions/runs/51927298551) passed for 5597914. The signed APK SHA-256 is 7f5e17b86bccdeeb08240566b99b48b85b2d99da42ba4f0a53afb12390447c21. All 24 release unit tests passed. Lint reported 0 errors and 17 warnings.
+
+* KFTRWI updated in place via Amazon Appstore (com.amazon.venezia), with sandbox mode off. First checkout opened directly after the update and again after process restart. Cancellation left Premium locked and showed the incomplete purchase message. The Build 3 stall did not recur.
+* Amazon confirmed the £4.99 lifetime [test purchase](https://developer.amazon.com/docs/app-testing/live-app-testing-faq). Premium unlocked and persisted after force-stop and relaunch. Two manual restores returned “Saved”. This requires an active matching entitlement from purchase history. App data was retained throughout.
+* The Amazon SDK also logged a receipt parsing error during both successful restores. The affected receipt is unknown. Keep validation intact and recheck on a clean profile before release. Live refunds and recovery after erasing local data remain unverified.
+* Before public review, separately update the public binary, verify the [privacy disclosures](PRIVACY_AND_FAMILY.md), and obtain authorization. Keep [test-only items](https://developer.amazon.com/docs/in-app-purchasing/iap-lat) separate from live promotion.
+
+### Historical Build 3 results
 
 Amazon received the private Fire OS test for build 3 using the existing release APK. Only a group with one verified tester was selected. Avoid adding other testers to that group. Its membership is shared with another app.
 
 A direct installation of the production-signed APK on KFTRWI launched and completed a four-piece puzzle in five moves. The sideload showed unavailable billing and logged AUTH_TOKEN_VERIFICATION_FAILURE. Its embedded public key matched a fresh console download byte for byte. The sideload was removed to allow delivery through Amazon. No real order was placed.
 
-On 26 December, the Fire tablet received the Test 1 invitation. The Test 1 badge, installer com.amazon.venezia, version 0.1.2 (3) and blank sandbox property were verified. The SKU loaded at £4.99. Cancelling checkout left Premium locked and displayed the incomplete purchase message. Retry reopened checkout. A manual restore with no purchase completed and left the app locked. Checkout showed a one-click Verify and Pay screen without a zero-charge confirmation. No payment was confirmed. Premium unlock, persistence and restore with a purchased entitlement remain unverified in LAT.
+On 26 December, the Fire tablet received the Test 1 invitation. The Test 1 badge, installer com.amazon.venezia, version 0.1.2 (3) and blank sandbox property were verified. The SKU loaded at £4.99. Cancelling checkout left Premium locked and displayed the incomplete purchase message. Retry reopened checkout. A manual restore with no purchase completed and left the app locked. Checkout showed a one-click Verify and Pay screen without a zero-charge confirmation. No payment was confirmed. Premium unlock, persistence and restore with a purchased entitlement were first verified on Build 4.
 
-### Release blocker and candidate 0.1.3 (4)
+### Build 3 checkout stall and Build 4 lifecycle change
 
 The first checkout stayed on Loading on two fresh process launches, including the initial launch after installing from Amazon. Switching to Home and returning opened the waiting checkout. Later attempts in that process worked. Build 4 registers the listener in onCreate before the first start, keeping account, product and receipt refresh in onResume per [Amazon's lifecycle guidance](https://developer.amazon.com/docs/in-app-purchasing/iap-implement-iap.html).
-
-The signed APK SHA-256 is 7f5e17b86bccdeeb08240566b99b48b85b2d99da42ba4f0a53afb12390447c21. The 24 release unit tests passed. Lint reported 0 errors and 17 warnings. Build 4 has not been uploaded or tested on Fire. Retest the first checkout after installation and after process restart with a non-owning test account before any public submission. Keep [test-only items](https://developer.amazon.com/docs/in-app-purchasing/iap-lat) separate from live promotion.
 
 ## Evidence and next checks
 
