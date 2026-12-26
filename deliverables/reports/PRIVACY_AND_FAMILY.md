@@ -20,8 +20,17 @@ The shared-device child switch protects purchase navigation, profile changes, ne
 
 ## Amazon privacy labels — 26 December 2026
 
-The UK Test 1 listing for 0.1.3 links to the [hosted privacy policy](https://lanray07.github.io/Puzzlevado/). The app-level questionnaire was saved and reopened. All 39 data types matched the edited draft. Ten disclose collection, including saved gameplay interactions for functionality and personalization and specific installed-app checks for billing functionality. The app checks whether Amazon Appstore or App Tester is available. It does not inventory installed apps. The voice disclosure includes transfer for speech processing.
+The UK Test 1 listing for 0.1.3 links to the [hosted privacy policy](https://lanray07.github.io/Puzzlevado/). The app-level questionnaire was saved and reopened. All 39 data types matched the edited draft. Twelve disclose collection, including saved gameplay interactions for functionality and personalization and specific installed-app checks for billing functionality. The app checks whether Amazon Appstore or App Tester is available. It does not inventory installed apps. The voice disclosure includes transfer for speech processing.
 
-Twenty-five types have explicit negative responses. Four were left unanswered pending verification of user-linked data handled by the Amazon SDK and service providers (device or other IDs, crash logs, diagnostics and other app performance data). Check these before public review. Also confirm controller details, retention, regional rights and support procedures.
+All 39 categories now have collection and transfer answers. Twenty-seven have negative responses to both questions. The final four categories and purposes were checked again after reloading the console.
+
+| Data type | Collection | Basis in Build 4 |
+| --- | --- | --- |
+| Device or other ID | Yes, functionality and fraud prevention/security | Amazon Appstore SDK 3.0.9 reads DeviceId in the receipt processing path. |
+| Diagnostics | Yes, functionality and analytics | Amazon billing metrics include timed command events, request and session identifiers, fulfillment results and error reports. These are SDK metrics, separate from gameplay analytics. |
+| Crash logs | No | No crash reporting dependency or app crash handler was identified. Handled billing errors are included under diagnostics. |
+| Other app performance data | No | No additional user-linked performance collection was identified beyond the diagnostics above. External development measurements are separate from the release. |
+
+The four transfer answers are No under the [Amazon privacy label definitions](https://developer.amazon.com/docs/app-submission/appstore-privacy-labels). This treats Amazon's operation of the billing service as service-provider processing. It does not imply that the SDK sends no data to Amazon. This assessment covers the app source, bundled SDK and observed Fire billing behavior. It cannot independently establish Amazon's internal retention or secondary uses. Recheck the service-provider classification and policy wording before release, including controller details, retention, regional rights and support procedures.
 
 The console showed “Saved for review”. The UK test page still showed “Information not provided by the developer” after the save. [Amazon's label guide](https://developer.amazon.com/docs/app-submission/appstore-privacy-labels) describes display after publication. No independent label editor appeared in Test 1. Recheck the storefront after authorized publication and contact Amazon if the label is still missing.

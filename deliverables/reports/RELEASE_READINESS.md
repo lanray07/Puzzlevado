@@ -1,8 +1,8 @@
 # Release readiness
 
-**Private testing only.** Neither the app nor the entitlement has been submitted for public review. Test 1 is running 0.1.3 (4). The public draft still contains build 0.1.2 (3) from [56d277a](https://github.com/lanray07/Puzzlevado/commit/56d277a20553e6f438054b676a1d664f3e0d1382).
+**Private testing only.** Neither the app nor the entitlement has been submitted for public review. Test 1 and the public draft both use 0.1.3 (4). After replacement and reload the draft showed Puzzlevado-0.1.3-4.apk, code 4, 12 selected tablets and 1,090 characters of reviewer instructions. See the [privacy audit](PRIVACY_AND_FAMILY.md) for the four additional declarations.
 
-## Amazon draft audit — 26 December 2026
+## Historical Build 3 draft audit — 26 December 2026
 
 * Amazon shows com.puzzlevado.game, version 0.1.2, minimum SDK 26, target SDK 36. All 12 selectable Fire tablets are selected. The other 28 tablet entries are disabled. No Fire TV or automotive devices are selected.
 * Local APK SHA-256 is d387bac9581669d128bd2a964298ca69f82a6d3054c7165731baf62d257dac54. Android v2 and v3 signatures verified. The release build passed 24 unit tests, with 17 lint warnings and no lint errors. [Build checks](https://github.com/lanray07/Puzzlevado/actions/runs/51919078731) passed.
@@ -20,7 +20,15 @@ Amazon activated 0.1.3 (4) in the existing private test for the same tester grou
 * KFTRWI updated in place via Amazon Appstore (com.amazon.venezia), with sandbox mode off. First checkout opened directly after the update and again after process restart. Cancellation left Premium locked and showed the incomplete purchase message. The Build 3 stall did not recur.
 * Amazon confirmed the £4.99 lifetime [test purchase](https://developer.amazon.com/docs/app-testing/live-app-testing-faq). Premium unlocked and persisted after force-stop and relaunch. Two manual restores returned “Saved”. This requires an active matching entitlement from purchase history. App data was retained throughout.
 * The Amazon SDK also logged a receipt parsing error during both successful restores. The affected receipt is unknown. Keep validation intact and recheck on a clean profile before release. Live refunds and recovery after erasing local data remain unverified.
-* Before public review, separately update the public binary, verify the [privacy disclosures](PRIVACY_AND_FAMILY.md), and obtain authorization. Keep [test-only items](https://developer.amazon.com/docs/in-app-purchasing/iap-lat) separate from live promotion.
+* Before public review, resolve the receipt issue and obtain authorization. Keep [test-only items](https://developer.amazon.com/docs/in-app-purchasing/iap-lat) separate from live promotion.
+
+### Receipt investigation
+
+On KFTRWI, two isolated manual restores each logged one parse failure. A single purchase history call reached Amazon SDK 3.0.9. Its production history parser catches an individual entry error, logs it and continues to the next entry before the app receives the response. A separate active receipt can still produce a successful restore. The SDK does not expose the rejected entry in the public callback. The message alone does not identify its SKU or prove that a cancellation caused it.
+
+Amazon confirmed a Test 1 entitlement reset for the single tester. The first post-reset restores still returned an active entitlement and the parser error. A cold launch and Appstore library refresh also retained Premium. Do not bypass validation or suppress the message. If it persists after synchronization, ask Amazon Developer Support to inspect Test 1 receipt generation and reset propagation. Share only redacted reproduction details.
+
+To repeat, connect the Fire tablet, select the intended ADB device, open Premium in the Amazon build and wait for startup requests to finish. Run `python tools/fire_restore.py` and tap Restore purchases once within 15 seconds. Exit 1 flags an SDK parse or verification failure. Exit 2 means history was missing, repeated or interrupted. Exit 0 only confirms a single history response without those errors. Check the resulting ownership state and message separately. The observer never stores raw logs or modifies billing settings.
 
 ### Historical Build 3 results
 
