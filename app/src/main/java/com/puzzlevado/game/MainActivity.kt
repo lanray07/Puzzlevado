@@ -42,6 +42,7 @@ class MainActivity:ComponentActivity(){
  private val store by lazy{Store(applicationContext)}
  override fun onCreate(state:Bundle?){
     super.onCreate(state);enableEdgeToEdge()
+    store.register()
     setContent{App(vm,store)}
  }
  override fun onResume(){

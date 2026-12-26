@@ -29,6 +29,18 @@ class Store(private val context:Context):PurchasingListener {
     private var productRequest:RequestId?=null
     private var pending=false
     private var manualRestore=false
+    private var registered=false
+    // Amazon tracks the foreground activity from onStart. Register before that
+    // first callback so checkout can open without backgrounding the app.
+    fun register(){
+        if(registered)return
+        val supported=listOf("com.amazon.venezia","com.amazon.sdktestclient").any {
+            runCatching{context.packageManager.getApplicationInfo(it,0)}.isSuccess
+        }
+        registered=supported && runCatching{
+            PurchasingService.registerListener(context.applicationContext,this)
+        }.isSuccess
+    }
     // A checkout may itself pause the activity. Let its own callback finish first.
     fun refresh(manual:Boolean=false){
         if(pending)return
@@ -39,12 +51,9 @@ class Store(private val context:Context):PurchasingListener {
         accountRequest=null
         productRequest=null
         updateId=null
-        val supported=listOf("com.amazon.venezia","com.amazon.sdktestclient").any {
-            runCatching{context.packageManager.getApplicationInfo(it,0)}.isSuccess
-        }
-        if(!supported){refreshFailed();return}
+        if(!registered)register()
+        if(!registered){refreshFailed();return}
         runCatching{
-            PurchasingService.registerListener(context.applicationContext,this)
             accountRequest=PurchasingService.getUserData()
             productRequest=PurchasingService.getProductData(setOf(SKU))
         }.onFailure{refreshFailed()}
