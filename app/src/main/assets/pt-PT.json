@@ -99,5 +99,7 @@
  "locked": "Mais fotos",
  "title": "Puzzles de fotos e jogos de memória",
  "camera": "Tirar uma foto",
- "noVoice": "A entrada de voz não está disponível neste dispositivo. Utilize os controlos no ecrã."
+ "noVoice": "A entrada de voz não está disponível neste dispositivo. Utilize os controlos no ecrã.",
+ "purchaseIncomplete": "Compra não concluída. Pode continuar a jogar gratuitamente ou tentar novamente.",
+ "storeUnavailable": "As compras na Amazon estão indisponíveis. Tente mais tarde."
 }

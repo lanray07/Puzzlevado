@@ -99,5 +99,7 @@
  "locked": "Plus de photos",
  "title": "Puzzles photo et jeux de mémoire",
  "camera": "Prendre une photo",
- "noVoice": "La saisie vocale est indisponible sur cet appareil. Utilisez les commandes à l’écran."
+ "noVoice": "La saisie vocale est indisponible sur cet appareil. Utilisez les commandes à l’écran.",
+ "purchaseIncomplete": "Achat non finalisé. Vous pouvez continuer à jouer gratuitement ou réessayer.",
+ "storeUnavailable": "Les achats Amazon sont indisponibles. Réessayez plus tard."
 }

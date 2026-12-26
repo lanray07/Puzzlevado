@@ -99,5 +99,7 @@
  "locked": "More pictures",
  "title": "Photo puzzles and memory games",
  "camera": "Take a photo",
- "noVoice": "Voice input is unavailable on this device. Use the on-screen controls."
+ "noVoice": "Voice input is unavailable on this device. Use the on-screen controls.",
+ "purchaseIncomplete": "Purchase not completed. You can keep playing for free or try again.",
+ "storeUnavailable": "Amazon purchases are unavailable. Please try again later."
 }

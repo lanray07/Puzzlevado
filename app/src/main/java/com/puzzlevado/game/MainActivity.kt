@@ -42,8 +42,11 @@ class MainActivity:ComponentActivity(){
  private val store by lazy{Store(applicationContext)}
  override fun onCreate(state:Bundle?){
     super.onCreate(state);enableEdgeToEdge()
-    store.connect()
     setContent{App(vm,store)}
+ }
+ override fun onResume(){
+    super.onResume()
+    store.refresh()
  }
 }
 
@@ -399,7 +402,7 @@ class MainActivity:ComponentActivity(){
                 Heading("Puzzlevado Premium");Text(t("premium"));Text(t("free"))
                 if(store.owned)Text("✓ Premium")
                 else if(store.price.isNotBlank())Action(t("buy")+" · "+store.price,true){store.buy()}
-                else Text(t("error"))
+                else if(store.message.isBlank())Text(t("storeUnavailable"))
                 Action(t("restore")){store.restore()}
                 if(store.message.isNotBlank())Text(t(store.message))
             }

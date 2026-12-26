@@ -99,5 +99,7 @@
  "locked": "Daha fazla resim",
  "title": "Fotoğraf bulmaca ve hafıza oyunları",
  "camera": "Fotoğraf çek",
- "noVoice": "Bu cihazda sesli giriş kullanılamıyor. Ekrandaki düğmeleri kullanın."
+ "noVoice": "Bu cihazda sesli giriş kullanılamıyor. Ekrandaki düğmeleri kullanın.",
+ "purchaseIncomplete": "Satın alma tamamlanmadı. Ücretsiz oynamaya devam edebilir veya tekrar deneyebilirsin.",
+ "storeUnavailable": "Amazon üzerinden satın alma şu anda kullanılamıyor. Lütfen daha sonra tekrar dene."
 }

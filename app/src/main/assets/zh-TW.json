@@ -99,5 +99,7 @@
  "locked": "更多圖片",
  "title": "圖片拼圖和記憶遊戲",
  "camera": "拍照",
- "noVoice": "此裝置無法使用語音輸入。請使用螢幕上的按鈕。"
+ "noVoice": "此裝置無法使用語音輸入。請使用螢幕上的按鈕。",
+ "purchaseIncomplete": "購買尚未完成。你可以繼續免費遊玩，或再試一次。",
+ "storeUnavailable": "目前無法透過 Amazon 購買。請稍後再試。"
 }

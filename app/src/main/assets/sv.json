@@ -99,5 +99,7 @@
  "locked": "Fler bilder",
  "title": "Foto pussel och minnesspel",
  "camera": "Ta ett foto",
- "noVoice": "Röststyrning är inte tillgänglig på den här enheten. Använd knapparna på skärmen."
+ "noVoice": "Röststyrning är inte tillgänglig på den här enheten. Använd knapparna på skärmen.",
+ "purchaseIncomplete": "Köpet slutfördes inte. Du kan fortsätta spela gratis eller försöka igen.",
+ "storeUnavailable": "Köp via Amazon är inte tillgängliga. Försök igen senare."
 }

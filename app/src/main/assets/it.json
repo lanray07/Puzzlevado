@@ -99,5 +99,7 @@
  "locked": "Più immagini",
  "title": "Puzzle foto e giochi di memoria",
  "camera": "Scatta una foto",
- "noVoice": "L’inserimento vocale non è disponibile su questo dispositivo. Usa i comandi sullo schermo."
+ "noVoice": "L’inserimento vocale non è disponibile su questo dispositivo. Usa i comandi sullo schermo.",
+ "purchaseIncomplete": "Acquisto non completato. Puoi continuare a giocare gratis o riprovare.",
+ "storeUnavailable": "Gli acquisti su Amazon non sono disponibili. Riprova più tardi."
 }

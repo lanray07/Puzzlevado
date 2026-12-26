@@ -28,30 +28,42 @@ class Store(private val context:Context):PurchasingListener {
     private var accountRequest:RequestId?=null
     private var productRequest:RequestId?=null
     private var pending=false
-    fun connect(){
+    private var manualRestore=false
+    // A checkout may itself pause the activity. Let its own callback finish first.
+    fun refresh(manual:Boolean=false){
+        if(pending)return
+        manualRestore=manual
+        if(manual)message="loading"
+        else if(message=="success")message=""
+        // Ignore replies from a previous account or an unfinished page sequence.
+        accountRequest=null
+        productRequest=null
+        updateId=null
         val supported=listOf("com.amazon.venezia","com.amazon.sdktestclient").any {
             runCatching{context.packageManager.getApplicationInfo(it,0)}.isSuccess
         }
-        if(!supported)return
+        if(!supported){refreshFailed();return}
         runCatching{
             PurchasingService.registerListener(context.applicationContext,this)
             accountRequest=PurchasingService.getUserData()
             productRequest=PurchasingService.getProductData(setOf(SKU))
-        }.onFailure{message="error"}
+        }.onFailure{refreshFailed()}
+    }
+    private fun refreshFailed(){
+        if(manualRestore || message.isBlank() || message=="loading")message="storeUnavailable"
     }
     fun buy(){
-        if(pending || owned || updateId!=null)return
-        if(price.isBlank() || user==null){message="error";return}
+        if(pending || owned || updateId!=null || accountRequest!=null)return
+        if(price.isBlank() || user==null){message="storeUnavailable";return}
         pending=true;message="loading"
-        runCatching{PurchasingService.purchase(SKU)}.onFailure{pending=false;message="error"}
+        runCatching{PurchasingService.purchase(SKU)}.onFailure{pending=false;message="purchaseIncomplete"}
     }
     fun restore(){
-        if(pending)return
-        connect()
+        refresh(manual=true)
     }
     private fun requestPage(reset:Boolean){
         updateId=runCatching{PurchasingService.getPurchaseUpdates(reset)}
-            .onFailure{message="error"}.getOrNull()
+            .onFailure{refreshFailed()}.getOrNull()
     }
     private fun persist(active:Boolean){
         cache.edit().putString("account",user).putBoolean("active",active).apply()
@@ -60,11 +72,10 @@ class Store(private val context:Context):PurchasingListener {
     override fun onUserDataResponse(r:UserDataResponse){
         if(accountRequest==null || accountRequest!=r.requestId)return
         accountRequest=null
-        if(r.requestStatus!=UserDataResponse.RequestStatus.SUCCESSFUL){user=null;message="error";return}
+        if(r.requestStatus!=UserDataResponse.RequestStatus.SUCCESSFUL){user=null;refreshFailed();return}
         user=r.userData.userId
         if(cache.getString("account",null)!=user)persist(false)
         history.reset()
-        message="loading"
         requestPage(true)
     }
     override fun onProductDataResponse(r:ProductDataResponse){
@@ -88,16 +99,23 @@ class Store(private val context:Context):PurchasingListener {
             }
             PurchaseResponse.RequestStatus.ALREADY_PURCHASED -> restore()
             PurchaseResponse.RequestStatus.PENDING -> message="loading"
-            else -> message="error"
+            // Amazon also uses FAILED when the shopper dismisses checkout.
+            PurchaseResponse.RequestStatus.FAILED -> message="purchaseIncomplete"
+            else -> message="storeUnavailable"
         }
     }
     override fun onPurchaseUpdatesResponse(r:PurchaseUpdatesResponse){
         if(updateId==null || updateId!=r.requestId)return
         updateId=null
-        if(r.requestStatus!=PurchaseUpdatesResponse.RequestStatus.SUCCESSFUL || user==null || r.userData?.userId!=user){message="error";return}
+        if(r.requestStatus!=PurchaseUpdatesResponse.RequestStatus.SUCCESSFUL || user==null || r.userData?.userId!=user){refreshFailed();return}
         for(receipt in r.receipts)history.record(receipt.receiptId,receipt.sku,receipt.productType==ProductType.ENTITLED,receipt.isCanceled)
         if(r.hasMore()){requestPage(false);return}
-        persist(history.active);message=if(owned)"success" else ""
+        persist(history.active)
+        message=when {
+            manualRestore && owned -> "success"
+            !owned && message=="purchaseIncomplete" -> message
+            else -> ""
+        }
     }
 }
 

@@ -99,5 +99,7 @@
  "locked": "Mehr Bilder",
  "title": "Foto-Puzzles und Speicherspiele",
  "camera": "Foto aufnehmen",
- "noVoice": "Auf diesem Gerät ist keine Spracheingabe verfügbar. Nutze die Schaltflächen auf dem Bildschirm."
+ "noVoice": "Auf diesem Gerät ist keine Spracheingabe verfügbar. Nutze die Schaltflächen auf dem Bildschirm.",
+ "purchaseIncomplete": "Kauf nicht abgeschlossen. Du kannst kostenlos weiterspielen oder es erneut versuchen.",
+ "storeUnavailable": "Käufe über Amazon sind nicht verfügbar. Bitte versuche es später erneut."
 }

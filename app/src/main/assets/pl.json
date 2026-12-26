@@ -99,5 +99,7 @@
  "locked": "Więcej zdjęć",
  "title": "Puzzle zdjęcia i gry pamięci",
  "camera": "Zrób zdjęcie",
- "noVoice": "Na tym urządzeniu sterowanie głosem jest niedostępne. Użyj przycisków na ekranie."
+ "noVoice": "Na tym urządzeniu sterowanie głosem jest niedostępne. Użyj przycisków na ekranie.",
+ "purchaseIncomplete": "Zakup nie został ukończony. Możesz nadal grać za darmo lub spróbować ponownie.",
+ "storeUnavailable": "Zakupy w Amazon są niedostępne. Spróbuj ponownie później."
 }
