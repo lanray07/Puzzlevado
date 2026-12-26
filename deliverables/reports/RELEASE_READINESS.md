@@ -1,6 +1,15 @@
 # Release readiness
 
-**BLOCKED** for public distribution. No release signing, console submission, marketplace commitments or paid services are authorised by the development workflow.
+**Draft only.** Neither the app nor the entitlement has been submitted. The following audit covers build 0.1.2 (3) from [56d277a](https://github.com/lanray07/Puzzlevado/commit/56d277a20553e6f438054b676a1d664f3e0d1382).
+
+## Amazon draft audit — 26 December 2026
+
+* Amazon shows com.puzzlevado.game, version 0.1.2, minimum SDK 26, target SDK 36. All 12 selectable Fire tablets are selected. The other 28 tablet entries are disabled. No Fire TV or automotive devices are selected.
+* Local APK SHA-256 is d387bac9581669d128bd2a964298ca69f82a6d3054c7165731baf62d257dac54. Android v2 and v3 signatures verified. The release build passed 24 unit tests, with 17 lint warnings and no lint errors. [Build checks](https://github.com/lanray07/Puzzlevado/actions/runs/51919078731) passed.
+* Free game, Brain & Puzzle, Casual, all Amazon sales regions and all age bands including children. Content rating questionnaire complete. Privacy questionnaire saved for review. The [public policy](https://lanray07.github.io/Puzzlevado/) loaded. The console masks the support field in the audit view. The export box was already checked and was left unchanged.
+* [Reviewer instructions](AMAZON_REVIEWER_NOTES.md) matched all 1,090 characters in an independently loaded release after autosave. Wait for the updated save indicator before navigating away after edits.
+* The one-time entitlement puzzlevado_premium_lifetime matches the app SKU. UK and base price are both GBP 4.99. All 12 purchase title and description pairs were compared after reload. The item showed Ready to Submit. The US item has 512 and 114 pixel icons. No localized purchase icons were added.
+* The isolated Fire App Tester build exercised cancellation, retry, purchase, automatic restoration and refund detection on resume. Tablet settings were restored. The signed production build was verified separately. Live App Testing and live refund timing remain unverified.
 
 ## Evidence and next checks
 
@@ -13,8 +22,8 @@ See [build evidence](BUILD.md), the [40-case test matrix](../game-validation/TES
 * **PASS** for asset inventory and image decoding. 220 images with unique file hashes. Twenty painted panels and 200 seeded illustrations across alpine, orbital, flower, village and reef themes. Repeating styles are intentional. No claim of 220 hand-painted works. Commercial art and audio rights review remains **NOT TESTED**.
 * **NOT TESTED** for native-speaker acceptance, screen reader navigation, Fire accessibility, long play sessions, memory pressure, small phone layouts, battery consumption and crash-free operation. Confirm card labels, colour contrast, switch access and touch targets on hardware.
 * **PASS** for 4 and 64-piece completion and a 24-move save after force-stop on KFTRWI. See the [latest 64-piece drag measurements](../game-validation/RESTARTS.md) for non-debuggable release performance after APK installation and process restart. **NOT TESTED** for the full Fire matrix. KFTRWI was used for targeted gameplay checks. Test Fire 7, HD 8 and HD 10 hardware by OS, RAM and display. Minimum Android API 26 excludes older OS versions. Measure cold start, peak RAM, frame latency during group dragging, offline operation and restore after process death. The 64-piece drag test alone cannot qualify a device.
-* **BLOCKED** for Amazon billing. Obtain an approved application identity, matching SDK public key material, registered entitlement, local price configuration, signing and Amazon App Tester on an isolated Fire device. Verify sandbox cancellation, pending and failed requests, repeated callbacks, account switching, offline ownership, refunds and restoration. Add server receipt verification before release. The existing local entitlement cache and SDK checks alone are insufficient for commercial validation.
-* **BLOCKED** for distribution until the owner approves name clearance, target age and markets, legal disclosures, listing languages, artwork rights, store billing and signed binaries.
+* **Remaining billing risks.** The app relies on SDK receipts and a local entitlement cache. There is no independent server-side receipt verification. Exercise pending and failed requests, repeated callbacks, account switching and offline ownership before wider rollout.
+* **Owner review.** Verify distribution rights, commercial artwork and audio rights, child-directed disclosures and the existing export certification before submission. This audit does not establish legal compliance.
 
 ## Remaining product work
 
@@ -22,12 +31,6 @@ The current release candidate uses square crops and square play grids. Rectangul
 
 ## Distribution checklist
 
-[Offline Amazon listing drafts](AMAZON_DRAFTS.md) include app-only exports from 198 earlier captures. Console entry and upload are outstanding.
-
-1. Validate application ID, support details and content rating. Confirm supported Fire devices, countries and listing locales in the console. Confirm applicable SDK versions and privacy obligations.
-2. Run tests on isolated emulators and physical devices. Review each locale and capture the real app after fixes. Keep headlines in companion copy. Amazon requests app-only screens and allows 3–10 images per tablet listing.
-3. Test Amazon App Tester and Live App Testing with the registered SKU. No price is hardcoded. The proposed £4.99 is a hypothesis.
-4. Run the Gradle verification tasks, resolve lint findings and use Android Studio or approved secure signing infrastructure. Verify signature, certificate, version code and update compatibility. Do not upload the unsigned APK.
-5. Get explicit approval for submission. Monitor support reports and opt-in diagnostics after launch. No tracking service is active.
+See [Amazon listing coverage](AMAZON_DRAFTS.md). Recheck the draft if the binary, data flows or country settings change. Obtain explicit approval before submitting either item.
 
 References are [Amazon tablet listing guidance](https://developer.amazon.com/docs/app-submission/add-store-listing-information.html), [international distribution](https://developer.amazon.com/docs/app-submission/distribute-your-app-internationally.html), and [App Tester](https://developer.amazon.com/docs/in-app-purchasing/iap-install-and-configure-app-tester).

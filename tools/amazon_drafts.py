@@ -13,6 +13,18 @@ out = root / "amazon"
 out.mkdir(exist_ok=True)
 fields = ["Locale", "Display title", "Category", "Short description", "Long description",
           "Product features", "Keywords", "Support email", "Privacy policy URL"]
+# Preserve Amazon-specific search terms instead of splitting translated UI labels.
+amazon_keywords = {
+    "en-US": "jigsaw, puzzle, photo, picture, memory, pairs, sliding, tiles, number, reveal, family, offline, matching, brain, games",
+    "es-ES": "puzle, rompecabezas, foto, imagen, parejas, memoria, fichas, deslizante, familia, piezas, jugar, crear, oculto",
+    "es-419": "rompecabezas, foto, imagen, parejas, memoria, fichas, deslizante, familia, piezas, jugar, crear, oculto",
+    "fr-FR": "puzzle, photo, image, mémoire, paires, taquin, tuiles, famille, pièces, assembler, jeu, mystère",
+    "it-IT": "puzzle, foto, immagine, memoria, coppie, tessere, scorrevole, famiglia, gioco, creare, pezzi",
+    "pl-PL": "puzzle, układanka, zdjęcia, obraz, pamięć, pary, przesuwanka, kafelki, rodzina, gra, dopasowanie",
+    "pt-BR": "quebra-cabeça, foto, imagem, memória, pares, peças, deslizantes, família, jogo, montar, criar",
+    "pt-PT": "puzzle, fotografia, imagem, memória, pares, peças, deslizantes, família, jogo, montar, criar",
+    "sv-SE": "fotopussel, pussel, bild, par, minne, skjutpussel, familjespel, pusselbitar, skapa, hitta",
+}
 rows = []
 for file in sorted((root / "metadata").glob("*.json")):
     item = json.loads(file.read_text(encoding="utf8"))
@@ -35,7 +47,7 @@ for file in sorted((root / "metadata").glob("*.json")):
     assert 3 <= len(features) <= 5 and len(item["short"].encode()) <= 2000
     assert len(item["description"]) <= 4000
     rows.append([locale, item["title"], item["category"], item["short"], item["description"],
-                 "\n".join(features), item["keywords"], os.getenv("PUZZLEVADO_SUPPORT_EMAIL", ""),
+                 "\n".join(features), amazon_keywords.get(locale, item["keywords"]), os.getenv("PUZZLEVADO_SUPPORT_EMAIL", ""),
                  os.getenv("PUZZLEVADO_PRIVACY_URL", "")])
     with (folder / "listing.txt").open("w", encoding="utf8") as f:
         for label, value in zip(fields, rows[-1]):
