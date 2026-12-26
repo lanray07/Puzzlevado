@@ -1,6 +1,6 @@
 # Release readiness
 
-**Draft only.** Neither the app nor the entitlement has been submitted. The following audit covers build 0.1.2 (3) from [56d277a](https://github.com/lanray07/Puzzlevado/commit/56d277a20553e6f438054b676a1d664f3e0d1382).
+**Private testing only.** Neither the app nor the entitlement has been submitted for public review. The following audit covers build 0.1.2 (3) from [56d277a](https://github.com/lanray07/Puzzlevado/commit/56d277a20553e6f438054b676a1d664f3e0d1382).
 
 ## Amazon draft audit — 26 December 2026
 
@@ -8,8 +8,16 @@
 * Local APK SHA-256 is d387bac9581669d128bd2a964298ca69f82a6d3054c7165731baf62d257dac54. Android v2 and v3 signatures verified. The release build passed 24 unit tests, with 17 lint warnings and no lint errors. [Build checks](https://github.com/lanray07/Puzzlevado/actions/runs/51919078731) passed.
 * Free game, Brain & Puzzle, Casual, all Amazon sales regions and all age bands including children. Content rating questionnaire complete. Privacy questionnaire saved for review. The [public policy](https://lanray07.github.io/Puzzlevado/) loaded. The console masks the support field in the audit view. The export box was already checked and was left unchanged.
 * [Reviewer instructions](AMAZON_REVIEWER_NOTES.md) matched all 1,090 characters in an independently loaded release after autosave. Wait for the updated save indicator before navigating away after edits.
-* The one-time entitlement puzzlevado_premium_lifetime matches the app SKU. UK and base price are both GBP 4.99. All 12 purchase title and description pairs were compared after reload. The item showed Ready to Submit. The US item has 512 and 114 pixel icons. No localized purchase icons were added.
+* The one-time entitlement puzzlevado_premium_lifetime matches the app SKU. UK and base price are both GBP 4.99. All 12 purchase title and description pairs were compared after reload. The item was submitted to Test only and showed TEST, Approved and GBP 4.99. The US item has 512 and 114 pixel icons. No localized purchase icons were added.
 * The isolated Fire App Tester build exercised cancellation, retry, purchase, automatic restoration and refund detection on resume. Tablet settings were restored. The signed production build was verified separately. Live App Testing and live refund timing remain unverified.
+
+## Live App Testing — Test 1
+
+Amazon received the private Fire OS test for build 3 using the existing release APK. Only a group with one verified tester was selected. Avoid adding other testers to that group. Its membership is shared with another app.
+
+A direct installation of the production-signed APK on KFTRWI launched and completed a four-piece puzzle in five moves. The sideload showed unavailable billing and logged AUTH_TOKEN_VERIFICATION_FAILURE. Its embedded public key matched a fresh console download byte for byte. The sideload was removed to allow delivery through Amazon. No real order was placed.
+
+For the next check, use the [Fire tester invitation](https://developer.amazon.com/docs/app-testing/prepare-app-testers) for Test 1. Verify the installer, package and build, with sandbox mode off. Confirm the displayed UK price, cancel checkout, retry using only the private test, verify premium access and check restore after relaunch. Stop if Amazon presents a real charge. Keep [test-only items](https://developer.amazon.com/docs/in-app-purchasing/iap-lat) separate from live promotion.
 
 ## Evidence and next checks
 
